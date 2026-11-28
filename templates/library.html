@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Your saved articles and their connected topics in Rabbit Hole.">
+    <title>My Library | Rabbit Hole</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .library-page {
+            width: min(1250px, calc(100% - 48px));
+            margin: 38px auto 80px;
+        }
+        .library-heading h1 {
+            margin: 0 0 8px;
+            font: 700 clamp(34px, 4vw, 44px)/1.12 Georgia, serif;
+            letter-spacing: -1.2px;
+        }
+        .library-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 16px;
+        }
+        .library-controls {
+            display: grid;
+            grid-template-columns: minmax(220px, 1fr) auto;
+            gap: 14px;
+            margin: 32px 0 26px;
+        }
+        .library-search {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-height: 48px;
+            padding: 0 15px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 13px;
+        }
+        .library-search span { color: var(--muted); font-size: 20px; }
+        .library-search input {
+            width: 100%;
+            min-width: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+        }
+        .library-filters {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 13px;
+        }
+        .library-filter {
+            border: 0;
+            border-radius: 10px;
+            padding: 8px 17px;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .library-filter.active {
+            background: var(--ink);
+            color: white;
+        }
+        .library-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            align-items: start;
+        }
+        .library-card {
+            min-width: 0;
+            overflow: hidden;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 17px;
+        }
+        .library-card-cover {
+            height: 172px;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            padding: 15px;
+            overflow: hidden;
+            background:
+                linear-gradient(135deg, rgba(35,48,44,.12), rgba(35,48,44,.58)),
+                radial-gradient(ellipse at 72% 25%, #c6c7bd 0 10%, transparent 11%),
+                linear-gradient(145deg, #aeb7b0, #68766f 55%, #34483f);
+        }
+        .library-card-cover.history {
+            background:
+                linear-gradient(135deg, rgba(46,39,33,.08), rgba(46,39,33,.58)),
+                radial-gradient(ellipse at 72% 35%, #d4c5ae 0 12%, transparent 13%),
+                linear-gradient(145deg, #c9b9a4, #8e7965 55%, #51483e);
+        }
+        .library-card-cover.science {
+            background:
+                linear-gradient(135deg, rgba(24,39,55,.08), rgba(24,39,55,.58)),
+                radial-gradient(ellipse at 70% 35%, #d4dce0 0 10%, transparent 11%),
+                linear-gradient(145deg, #aabac5, #647c8b 55%, #344958);
+        }
+        .library-card-cover.technology {
+            background:
+                linear-gradient(135deg, rgba(30,48,42,.08), rgba(30,48,42,.58)),
+                radial-gradient(ellipse at 72% 30%, #d0d9d0 0 10%, transparent 11%),
+                linear-gradient(145deg, #b4c4b7, #718c7b 55%, #3c594a);
+        }
+        .library-category {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 20px;
+            padding: 4px 10px;
+            background: rgba(255,253,250,.9);
+            color: #4c514a;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .library-type {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 3px 8px;
+            border-radius: 5px;
+            background: rgba(40,39,34,.72);
+            color: white;
+            font-size: 10px;
+            letter-spacing: .5px;
+        }
+        .library-card-body { padding: 15px 17px 12px; }
+        .library-card-body h2 {
+            margin: 0 0 5px;
+            font: 700 19px/1.3 Georgia, serif;
+        }
+        .library-card-body h2 a:hover { color: var(--green); }
+        .library-card-body p {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 48px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        .library-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .library-source {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .library-remove {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 17px;
+        }
+        .library-remove:hover { background: #f4e8da; color: var(--terracotta); }
+        .library-remove-form { margin: 0; }
+        .library-empty {
+            grid-column: 1 / -1;
+            padding: 45px 24px;
+            border: 1px dashed var(--line);
+            border-radius: 16px;
+            color: var(--muted);
+            text-align: center;
+            background: rgba(255,253,250,.55);
+        }
+        .library-empty strong {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--ink);
+            font: 700 21px Georgia, serif;
+        }
+        [hidden] { display: none !important; }
+        @media (max-width: 900px) {
+            .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 720px) {
+            .library-controls { grid-template-columns: 1fr; }
+            .library-filters { justify-content: stretch; }
+            .library-filter { flex: 1; }
+            .library-grid { grid-template-columns: 1fr; }
+            .library-page { width: min(100% - 30px, 520px); }
+        }
+    </style>
+</head>
+<body>
+    {% include "partials/_site_header.html" %}
+
+    <main class="library-page">
+        <div class="library-heading">
+            <h1>My Library</h1>
+            <p>Everything you've saved — topics and articles, with your annotations.</p>
+        </div>
+
+        <div class="library-controls">
+            <label class="library-search">
+                <span aria-hidden="true">⌕</span>
+                <input id="library-search" type="search" placeholder="Search your library..." aria-label="Search your library">
+            </label>
+            <div class="library-filters" role="group" aria-label="Filter library items">
+                <button class="library-filter active" type="button" data-filter="all" aria-pressed="true">All</button>
+                <button class="library-filter" type="button" data-filter="topics" aria-pressed="false">Topics</button>
+                <button class="library-filter" type="button" data-filter="articles" aria-pressed="false">Articles</button>
+            </div>
+        </div>
+
+        <section class="library-grid" id="library-grid" aria-live="polite">
+            {% for item in saved_items %}
+                {% set article = item.article %}
+                {% if article %}
+                {% set category = article.topic.category if article.topic else "Research" %}
+                <article class="library-card"
+                         data-kind="article"
+                         data-search="{{ (article.title ~ ' ' ~ (article.summary or '') ~ ' ' ~ (article.source or '') ~ ' ' ~ category)|lower }}">
+                    <a href="{{ url_for('article_page', article_id=article.id) }}" aria-label="Read {{ article.title }}">
+                        <div class="library-card-cover {{ category|lower|replace(' & ', '-')|replace(' ', '-') }}">
+                            <span class="library-category">● {{ category }}</span>
+                            <span class="library-type">ARTICLE</span>
+                        </div>
+                    </a>
+                    <div class="library-card-body">
+                        <h2><a href="{{ url_for('article_page', article_id=article.id) }}">{{ article.title }}</a></h2>
+                        <p>{{ article.summary or "Open this saved article to continue reading." }}</p>
+                        <div class="library-card-footer">
+                            <span class="library-source">{{ article.source or "Rabbit Hole" }}</span>
+                            <form class="library-remove-form" method="post" action="{{ url_for('toggle_saved_article', article_id=article.id) }}" onsubmit="return confirm('Remove this article from your library?');">
+                                <input type="hidden" name="return_to" value="library">
+                                <button class="library-remove" type="submit" aria-label="Remove {{ article.title }} from library" title="Remove from library">♧</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+                {% endif %}
+            {% endfor %}
+
+            {% for item in saved_topics %}
+                {% set topic = item.topic %}
+                <article class="library-card"
+                         data-kind="topic"
+                         data-search="{{ (topic.title ~ ' ' ~ (topic.summary or '') ~ ' ' ~ (topic.source or '') ~ ' ' ~ (topic.category or ''))|lower }}">
+                    <a href="{{ url_for('topic_page', slug=topic.slug) }}" aria-label="Explore {{ topic.title }}">
+                        <div class="library-card-cover {{ (topic.category or 'discovery')|lower|replace(' & ', '-')|replace(' ', '-') }}">
+                            <span class="library-category">● {{ topic.category or "Discovery" }}</span>
+                            <span class="library-type">TOPIC</span>
+                        </div>
+                    </a>
+                    <div class="library-card-body">
+                        <h2><a href="{{ url_for('topic_page', slug=topic.slug) }}">{{ topic.title }}</a></h2>
+                        <p>{{ topic.summary or "Explore this connected idea." }}</p>
+                        <div class="library-card-footer">
+                            <span class="library-source">{{ topic.source or "Rabbit Hole" }}</span>
+                            <span aria-hidden="true">↗</span>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+
+            <div class="library-empty" id="library-empty" {% if saved_items or saved_topics %}hidden{% endif %}>
+                <strong>Your library is waiting.</strong>
+                Save an article while exploring and it will appear here.
+            </div>
+            <div class="library-empty" id="library-no-results" hidden>
+                <strong>No matching items.</strong>
+                Try another search or choose a different filter.
+            </div>
+        </section>
+    </main>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const search = document.getElementById("library-search");
+        const cards = Array.from(document.querySelectorAll(".library-card"));
+        const filters = Array.from(document.querySelectorAll(".library-filter"));
+        const noResults = document.getElementById("library-no-results");
+        const emptyState = document.getElementById("library-empty");
+        let activeFilter = "all";
+
+        function updateLibrary() {
+            const query = search.value.trim().toLowerCase();
+            let visible = 0;
+
+            cards.forEach(card => {
+                const matchesFilter = activeFilter === "all" ||
+                    (activeFilter === "topics" && card.dataset.kind === "topic") ||
+                    (activeFilter === "articles" && card.dataset.kind === "article");
+                const matchesSearch = !query || card.dataset.search.includes(query);
+                const show = matchesFilter && matchesSearch;
+                card.hidden = !show;
+                if (show) visible += 1;
+            });
+
+            noResults.hidden = visible > 0 || cards.length === 0;
+            emptyState.hidden = cards.length > 0;
+        }
+
+        search.addEventListener("input", updateLibrary);
+        filters.forEach(button => {
+            button.addEventListener("click", function () {
+                activeFilter = button.dataset.filter;
+                filters.forEach(filter => {
+                    const selected = filter === button;
+                    filter.classList.toggle("active", selected);
+                    filter.setAttribute("aria-pressed", String(selected));
+                });
+                updateLibrary();
+            });
+        });
+        updateLibrary();
+    });
+    </script>
+</body>
+</html>

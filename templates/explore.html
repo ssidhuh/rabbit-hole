@@ -1,0 +1,599 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Browse the Rabbit Hole archive and discover connections between ideas.">
+    <title>Explore the Archive | Rabbit Hole</title>
+
+    <!-- SEO: canonical URL and social sharing metadata -->
+    <link rel="canonical" href="{{ seo_base_url }}{{ url_for('explore') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="Explore the Archive | Rabbit Hole">
+    <meta property="og:description" content="Browse the Rabbit Hole archive and discover connections between ideas.">
+    <meta property="og:url" content="{{ seo_base_url }}{{ url_for('explore') }}">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+
+{% set active_page = 'explore' %}
+{% include 'partials/_header.html' %}
+
+<main class="explore-page page-width">
+
+    <!-- INTRODUCTION AND SEARCH -->
+
+    <section class="explore-hero" aria-labelledby="explore-title">
+
+        <p class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            THE RABBIT HOLE ARCHIVE
+        </p>
+
+        <h1 id="explore-title">
+            Explore the <em>archive.</em>
+        </h1>
+
+        <p class="explore-tagline">
+            A world of ideas, waiting to be discovered.
+        </p>
+
+        <form class="explore-search"
+              action="{{ url_for('search') }}"
+              method="GET">
+
+            <span class="search-icon" aria-hidden="true">⌕</span>
+
+            <label class="visually-hidden" for="explore-search-input">
+                Search topics
+            </label>
+
+            <input id="explore-search-input"
+                   type="search"
+                   name="q"
+                   placeholder="What are you curious about?"
+                   required>
+
+            <button type="submit">Explore ↗</button>
+        </form>
+
+        <div class="explore-hero-bottom">
+            <span>FOLLOW YOUR CURIOSITY</span>
+            <span>THERE IS ALWAYS MORE TO DISCOVER ↘</span>
+        </div>
+
+    </section>
+
+
+    <!-- FEATURED TOPICS -->
+
+    {% if featured_topics %}
+
+    <section class="explore-featured" aria-labelledby="featured-title">
+
+        <div class="explore-section-heading">
+
+            <div>
+                <p class="eyebrow">A PLACE TO BEGIN</p>
+                <h2 id="featured-title">Featured for you</h2>
+            </div>
+
+            <button type="button"
+                    class="surprise-button"
+                    id="surprise-button">
+
+                Surprise me <span aria-hidden="true">✳</span>
+
+            </button>
+
+        </div>
+
+        <div class="explore-featured-grid"
+             id="featured-grid"
+             aria-live="polite">
+
+            {% for topic in featured_topics %}
+
+            <article class="explore-feature-card">
+
+                <div class="explore-feature-art
+                    {% if topic.category == 'Technology' %}art-machines
+                    {% elif topic.category == 'History' %}art-rome
+                    {% elif topic.category == 'Science' %}art-black-hole
+                    {% else %}art-ocean{% endif %}">
+
+                    <span aria-hidden="true">
+
+                        {% if topic.category == 'Technology' %}
+                            ⌘
+                        {% elif topic.category == 'History' %}
+                            ⌖
+                        {% elif topic.category == 'Science' %}
+                            ✳
+                        {% else %}
+                            ◎
+                        {% endif %}
+
+                    </span>
+
+                    <small>{{ topic.category }}</small>
+
+                </div>
+
+                <div class="explore-feature-content">
+
+                    <span class="explore-feature-category">
+                        {{ topic.category }}
+                    </span>
+
+                    <h3>{{ topic.title }}</h3>
+
+                    <p>{{ topic.description or topic.summary }}</p>
+
+                    <div class="explore-feature-meta">
+                        <span>{{ topic.connections|length }} connections</span>
+                        <span>{{ topic.read_time }} min read</span>
+                    </div>
+
+                    <a class="text-link"
+                       href="{{ get_topic_url(topic.title) }}">
+
+                        Explore topic <span>↗</span>
+
+                    </a>
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+    <!-- BROWSE ALL TOPICS -->
+
+    <section class="explore-topics" aria-labelledby="archive-title">
+
+        <div class="explore-section-heading">
+
+            <div>
+                <p class="eyebrow">FOLLOW YOUR INTERESTS</p>
+                <h2 id="archive-title">Browse the archive</h2>
+            </div>
+
+            <span class="explore-topic-count">
+                {{ categories.values()|map('length')|sum }} topics
+            </span>
+
+        </div>
+
+        {% for category, topics in categories.items() %}
+
+        <section class="explore-category" aria-label="{{ category }} topics">
+
+            <div class="explore-category-heading">
+                <h3>{{ category }}</h3>
+                <span>{{ topics|length }} topics</span>
+            </div>
+
+            <div class="explore-topic-grid">
+
+                {% for topic in topics %}
+
+                <article class="explore-topic-card"
+                         data-topic-title="{{ topic.title }}"
+                         data-topic-category="{{ category }}"
+                         data-topic-description="{{ topic.description or topic.summary }}"
+                         data-topic-connections="{{ topic.connections|length }}"
+                         data-topic-read-time="{{ topic.read_time }}"
+                         data-topic-url="{{ get_topic_url(topic.title) }}">
+
+                    <div class="explore-topic-art
+                        {% if category == 'Technology' %}art-machines
+                        {% elif category == 'History' %}art-rome
+                        {% elif category == 'Science' %}art-black-hole
+                        {% else %}art-ocean{% endif %}">
+
+                        <span aria-hidden="true">
+
+                            {% if category == 'Technology' %}
+                                ⌘
+                            {% elif category == 'History' %}
+                                ⌖
+                            {% elif category == 'Science' %}
+                                ✳
+                            {% else %}
+                                ◎
+                            {% endif %}
+
+                        </span>
+
+                        <small>{{ category }}</small>
+
+                    </div>
+
+                    <div class="explore-topic-content">
+
+                        <h4>{{ topic.title }}</h4>
+
+                        <p>{{ topic.description or topic.summary }}</p>
+
+                        <div class="explore-topic-meta">
+                            <span>{{ topic.connections|length }} connections</span>
+                            <span>{{ topic.read_time }} min read</span>
+                        </div>
+
+                        <a href="{{ get_topic_url(topic.title) }}">
+                            Explore topic <span>↗</span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        {% endfor %}
+
+    </section>
+
+</main>
+
+
+
+<script>
+// SURPRISE ME — DISCOVER NEW TOPICS FROM WIKIPEDIA
+
+const surpriseButton = document.getElementById("surprise-button");
+const featuredGrid = document.getElementById("featured-grid");
+
+const discoverUrl = {{ url_for('discover_topics')|tojson }};
+const topicUrlTemplate = {{ url_for('topic_page', slug='__TOPIC_SLUG__')|tojson }};
+
+const discoveryCategories = [
+    "Technology",
+    "Science",
+    "History",
+    "Culture",
+    "Geography"
+];
+
+function getTopicArt(category) {
+    if (category === "Technology") {
+        return { className: "art-machines", symbol: "⌘" };
+    }
+
+    if (category === "History") {
+        return { className: "art-rome", symbol: "⌖" };
+    }
+
+    if (category === "Science") {
+        return { className: "art-black-hole", symbol: "✳" };
+    }
+
+    return { className: "art-ocean", symbol: "◎" };
+}
+
+function getTopicUrl(slug) {
+    return topicUrlTemplate.replace(
+        "__TOPIC_SLUG__",
+        encodeURIComponent(slug)
+    );
+}
+
+// CREATE A FEATURED DISCOVERY CARD
+
+function createFeaturedCard(topic) {
+    const art = getTopicArt(topic.category);
+
+    const article = document.createElement("article");
+    article.className = "explore-feature-card";
+
+    const artPanel = document.createElement("div");
+    artPanel.className = `explore-feature-art ${art.className}`;
+
+    const symbol = document.createElement("span");
+    symbol.setAttribute("aria-hidden", "true");
+    symbol.textContent = art.symbol;
+
+    const artLabel = document.createElement("small");
+    artLabel.textContent = topic.category;
+
+    artPanel.append(symbol, artLabel);
+
+    const content = document.createElement("div");
+    content.className = "explore-feature-content";
+
+    const categoryLabel = document.createElement("span");
+    categoryLabel.className = "explore-feature-category";
+    categoryLabel.textContent = topic.category;
+
+    const heading = document.createElement("h3");
+    heading.textContent = topic.title;
+
+    const summary = document.createElement("p");
+    summary.textContent = topic.description || topic.summary || "";
+
+    const meta = document.createElement("div");
+    meta.className = "explore-feature-meta";
+
+    const connectionCount = document.createElement("span");
+    connectionCount.textContent =
+        `${topic.connections || 0} connections`;
+
+    const readingTime = document.createElement("span");
+    readingTime.textContent =
+        `${topic.read_time || 5} min read`;
+
+    meta.append(connectionCount, readingTime);
+
+    const link = document.createElement("a");
+    link.className = "text-link";
+    link.href = getTopicUrl(topic.slug);
+    link.append(document.createTextNode("Explore topic "));
+
+    const arrow = document.createElement("span");
+    arrow.textContent = "↗";
+    link.appendChild(arrow);
+
+    content.append(
+        categoryLabel,
+        heading,
+        summary,
+        meta,
+        link
+    );
+
+    article.append(artPanel, content);
+
+    return article;
+}
+
+// ADD DISCOVERED TOPICS TO THE MAIN ARCHIVE
+
+function createArchiveCard(topic) {
+    const art = getTopicArt(topic.category);
+
+    const article = document.createElement("article");
+    article.className = "explore-topic-card";
+
+    article.dataset.topicTitle = topic.title;
+    article.dataset.topicCategory = topic.category;
+    article.dataset.topicDescription =
+        topic.description || topic.summary || "";
+    article.dataset.topicConnections = topic.connections || 0;
+    article.dataset.topicReadTime = topic.read_time || 5;
+    article.dataset.topicUrl = getTopicUrl(topic.slug);
+
+    const artPanel = document.createElement("div");
+    artPanel.className = `explore-topic-art ${art.className}`;
+
+    const symbol = document.createElement("span");
+    symbol.setAttribute("aria-hidden", "true");
+    symbol.textContent = art.symbol;
+
+    const artLabel = document.createElement("small");
+    artLabel.textContent = topic.category;
+
+    artPanel.append(symbol, artLabel);
+
+    const content = document.createElement("div");
+    content.className = "explore-topic-content";
+
+    const heading = document.createElement("h4");
+    heading.textContent = topic.title;
+
+    const summary = document.createElement("p");
+    summary.textContent =
+        topic.description || topic.summary || "";
+
+    const meta = document.createElement("div");
+    meta.className = "explore-topic-meta";
+
+    const connections = document.createElement("span");
+    connections.textContent =
+        `${topic.connections || 0} connections`;
+
+    const readTime = document.createElement("span");
+    readTime.textContent =
+        `${topic.read_time || 5} min read`;
+
+    meta.append(connections, readTime);
+
+    const link = document.createElement("a");
+    link.href = getTopicUrl(topic.slug);
+    link.append(document.createTextNode("Explore topic "));
+
+    const arrow = document.createElement("span");
+    arrow.textContent = "↗";
+    link.appendChild(arrow);
+
+    content.append(heading, summary, meta, link);
+    article.append(artPanel, content);
+
+    return article;
+}
+
+function addTopicsToArchive(topics) {
+    const archive = document.querySelector(".explore-topics");
+
+    if (!archive) return;
+
+    topics.forEach(topic => {
+        let categorySection = Array.from(
+            archive.querySelectorAll(".explore-category")
+        ).find(section =>
+            section.getAttribute("aria-label") ===
+            `${topic.category} topics`
+        );
+
+        if (!categorySection) {
+            categorySection = document.createElement("section");
+            categorySection.className = "explore-category";
+            categorySection.setAttribute(
+                "aria-label",
+                `${topic.category} topics`
+            );
+
+            const heading = document.createElement("div");
+            heading.className = "explore-category-heading";
+
+            const title = document.createElement("h3");
+            title.textContent = topic.category;
+
+            const count = document.createElement("span");
+            count.textContent = "0 topics";
+
+            heading.append(title, count);
+
+            const grid = document.createElement("div");
+            grid.className = "explore-topic-grid";
+
+            categorySection.append(heading, grid);
+            archive.appendChild(categorySection);
+        }
+
+        const grid = categorySection.querySelector(
+            ".explore-topic-grid"
+        );
+
+        const alreadyExists = Array.from(
+            grid.querySelectorAll("[data-topic-title]")
+        ).some(card =>
+            card.dataset.topicTitle === topic.title
+        );
+
+        if (!alreadyExists) {
+            grid.appendChild(createArchiveCard(topic));
+        }
+
+        const count = categorySection.querySelector(
+            ".explore-category-heading span"
+        );
+
+        if (count) {
+            count.textContent =
+                `${grid.children.length} topics`;
+        }
+    });
+
+    const totalCount = document.querySelector(
+        ".explore-topic-count"
+    );
+
+    if (totalCount) {
+        const total = archive.querySelectorAll(
+            ".explore-topic-card"
+        ).length;
+
+        totalCount.textContent = `${total} topics`;
+    }
+}
+
+// SURPRISE ME BUTTON — CALL THE FLASK DISCOVERY API
+
+if (surpriseButton && featuredGrid) {
+
+    surpriseButton.addEventListener("click", async () => {
+
+        if (surpriseButton.disabled) return;
+
+        surpriseButton.disabled = true;
+        surpriseButton.textContent = "Discovering...";
+
+        featuredGrid.setAttribute("aria-busy", "true");
+
+        let status = document.getElementById("surprise-status");
+
+        if (!status) {
+            status = document.createElement("p");
+            status.id = "surprise-status";
+            status.setAttribute("role", "status");
+            featuredGrid.insertAdjacentElement("beforebegin", status);
+        }
+
+        status.textContent = "Searching for new discoveries...";
+
+        try {
+            const category =
+                discoveryCategories[
+                    Math.floor(
+                        Math.random() * discoveryCategories.length
+                    )
+                ];
+
+            const response = await fetch(
+                `${discoverUrl}?category=${encodeURIComponent(category)}`,
+                {
+                    method: "GET",
+                    headers: {
+                        "Accept": "application/json"
+                    },
+                    cache: "no-store"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Topic discovery failed."
+                );
+            }
+
+            const topics = Array.isArray(data.topics)
+                ? data.topics
+                : [];
+
+            if (topics.length === 0) {
+                status.textContent =
+                    data.message ||
+                    "No new topics were found. Please try again.";
+
+                return;
+            }
+
+            // Show the newly discovered topics in Featured for you.
+            featuredGrid.replaceChildren(
+                ...topics.map(createFeaturedCard)
+            );
+
+            // Also add them to Browse the archive.
+            addTopicsToArchive(topics);
+
+            status.textContent =
+                `Discovered ${topics.length} new topics in ${category}!`;
+
+        } catch (error) {
+            console.error("Surprise Me error:", error);
+
+            status.textContent =
+                error.message ||
+                "Something went wrong. Please try again.";
+
+        } finally {
+            surpriseButton.disabled = false;
+            surpriseButton.innerHTML =
+                'Surprise me <span aria-hidden="true">✳</span>';
+
+            featuredGrid.removeAttribute("aria-busy");
+        }
+    });
+}
+</script>
+
+</body>
+</html>

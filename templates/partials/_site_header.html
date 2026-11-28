@@ -1,0 +1,141 @@
+<header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark">◎</span>
+        <span>Rabbit<span class="brand-accent">Hole</span></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('explore') }}"
+           {% if active_nav == 'explore' %}class="active" aria-current="page"{% endif %}>
+            Explore
+        </a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('my_library') }}"
+           {% if active_nav == 'library' %}class="active" aria-current="page"{% endif %}>
+            My Library
+        </a>
+        <a href="{{ url_for('my_journeys') }}"
+           {% if active_nav == 'journeys' %}class="active" aria-current="page"{% endif %}>
+            My Journeys
+        </a>
+        <a href="{{ url_for('history_page') }}"
+           {% if active_nav == 'history' %}class="active" aria-current="page"{% endif %}>
+            History
+        </a>
+    </nav>
+
+    <div class="header-actions">
+        <div class="header-help">
+            <button class="search-nav" id="header-help-toggle"
+                    type="button" aria-expanded="false"
+                    aria-controls="header-help-panel">
+                ⌕ <span>Search</span>
+            </button>
+
+            <div class="header-help-panel" id="header-help-panel" hidden>
+                <p class="help-panel-title">How can we help?</p>
+
+                <form action="{{ url_for('help_centre') }}" method="get">
+                    <label class="visually-hidden" for="header-help-search">
+                        Search Rabbit Hole help
+                    </label>
+                    <input id="header-help-search" type="search" name="q"
+                           placeholder="Search how to use Rabbit Hole...">
+                </form>
+
+                <p class="help-panel-label">COMMON QUESTIONS</p>
+                <a href="{{ url_for('help_centre') }}#getting-started">
+                    How do I get started?
+                </a>
+                <a href="{{ url_for('help_centre') }}#saving-articles">
+                    How do I save an article?
+                </a>
+                <a href="{{ url_for('help_centre') }}#journeys">
+                    What are journeys?
+                </a>
+                <a class="help-panel-all" href="{{ url_for('help_centre') }}">
+                    Visit the Help Centre →
+                </a>
+            </div>
+        </div>
+
+        {% if current_user %}
+        <div class="account-menu" data-account-menu>
+            <button class="account-menu-toggle" type="button"
+                    data-account-menu-toggle
+                    aria-label="Open account menu"
+                    aria-expanded="false" aria-controls="account-panel">
+                <span class="account-menu-avatar">
+                    {{ current_user.username[0]|upper }}
+                </span>
+                <span class="account-menu-name">
+                    {{ current_user.username }}
+                </span>
+            </button>
+
+            <div class="account-menu-panel" id="account-panel"
+                 data-account-menu-panel hidden>
+                <div class="account-menu-user">
+                    <strong>{{ current_user.username }}</strong>
+                    <span>{{ current_user.email }}</span>
+                </div>
+                <a href="{{ url_for('profile_settings') }}">Profile &amp; Settings</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="menu-logout" href="{{ url_for('logout') }}">Sign out</a>
+            </div>
+        </div>
+
+        {% elif guest_mode_active %}
+        <div class="account-menu" data-account-menu>
+            <button class="account-menu-toggle" type="button"
+                    data-account-menu-toggle
+                    aria-label="Open guest account menu"
+                    aria-expanded="false"
+                    aria-controls="guest-account-panel">
+                <span class="account-menu-avatar">G</span>
+                <span class="account-menu-name">Guest 001</span>
+            </button>
+
+            <div class="account-menu-panel" id="guest-account-panel"
+                 data-account-menu-panel hidden>
+                <div class="account-menu-user">
+                    <strong>Guest account</strong>
+                </div>
+                <a href="{{ url_for('profile_settings') }}">Profile &amp; Settings</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="menu-logout" href="{{ url_for('logout') }}">Sign out</a>
+            </div>
+        </div>
+
+        {% else %}
+        <a class="primary-button" href="{{ url_for('auth.login') }}">
+            Sign in
+        </a>
+        {% endif %}
+    </div>
+</header>
+
+<script src="{{ url_for('static', filename='guest.js') }}" defer></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const toggle = document.getElementById("header-help-toggle");
+    const panel = document.getElementById("header-help-panel");
+
+    if (!toggle || !panel) return;
+
+    toggle.addEventListener("click", function () {
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+    });
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".header-help")) {
+            panel.hidden = true;
+            toggle.setAttribute("aria-expanded", "false");
+        }
+    });
+});
+</script>

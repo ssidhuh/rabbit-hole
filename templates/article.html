@@ -1,0 +1,1647 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    {% set seo_title = article.title|replace('**', '')|striptags|trim %}
+    {% set seo_description = (article.summary or article.content or (seo_title ~ ' — A research-backed article from Rabbit Hole.'))|striptags|trim|truncate(160, True, '…') %}
+    {% set canonical_url = seo_base_url ~ url_for('article_page', article_id=article.id) %}
+    <meta name="description" content="{{ seo_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="{{ seo_title }}">
+    <meta property="og:description" content="{{ seo_description }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="article:published_time" content="{{ article.created_at.isoformat() if article.created_at else '' }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ seo_title }}">
+    <meta name="twitter:description" content="{{ seo_description }}">
+    <title>{{ seo_title }} | Rabbit Hole</title>
+    <script type="application/ld+json">
+    {{ {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": seo_title,
+        "description": seo_description,
+        "datePublished": (article.created_at.isoformat() if article.created_at else none),
+        "mainEntityOfPage": {"@type": "WebPage", "@id": canonical_url},
+        "publisher": {"@type": "Organization", "name": "Rabbit Hole"}
+    }|tojson }}
+    </script>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)'], ['$','$']],
+                displayMath: [['\\[', '\\]'], ['$$', '$$']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: [
+                    'script', 'noscript', 'style',
+                    'textarea', 'pre', 'code'
+                ]
+            },
+            startup: {
+                typeset: false
+            }
+        };
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --reader-bg: #f6f4ee;
+            --reader-card: #fffdfa;
+            --reader-text: #302e29;
+            --reader-muted: #827c70;
+            --reader-green: #294b40;
+            --reader-line: #e8dfd2;
+        }
+
+        body {
+            background: var(--reader-bg);
+            color: var(--reader-text);
+            margin: 0;
+        }
+
+        .reader-header {
+            min-height: 65px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 6%;
+            border-bottom: 1px solid var(--reader-line);
+            background: var(--reader-card);
+        }
+
+        .reader-brand {
+            font: 700 23px Georgia, serif;
+            color: var(--reader-text);
+            text-decoration: none;
+        }
+
+        .reader-brand span { color: #c95736; }
+
+        .reader-nav a {
+            color: var(--reader-muted);
+            text-decoration: none;
+            margin-left: 24px;
+            font-size: 14px;
+        }
+
+        .reader-container {
+            width: min(1180px, calc(100% - 48px));
+            margin: 35px auto 90px;
+        }
+
+        .reader-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--reader-green);
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 28px;
+        }
+
+        .reader-back:hover { text-decoration: underline; }
+
+        .reader-breadcrumb {
+            color: var(--reader-muted);
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        .reader-breadcrumb a {
+            color: var(--reader-green);
+            text-decoration: none;
+        }
+
+        .reader-hero {
+            padding-bottom: 30px;
+            border-bottom: 1px solid var(--reader-line);
+            margin-bottom: 35px;
+            max-width: 1000px;
+        }
+
+        .reader-eyebrow {
+            color: var(--reader-green);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .reader-hero h1 {
+            font: 700 clamp(34px, 5vw, 54px)/1.12 Georgia, serif;
+            letter-spacing: -1.5px;
+            margin: 15px 0;
+        }
+
+        .reader-subtitle {
+            color: var(--reader-muted);
+            font-size: 17px;
+            line-height: 1.7;
+        }
+
+        .reader-meta {
+            color: var(--reader-muted);
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        .reader-content {
+            background: var(--reader-card);
+            border: 1px solid var(--reader-line);
+            border-radius: 15px;
+            padding: clamp(25px, 5vw, 65px);
+            font-size: 17px;
+            line-height: 1.85;
+            overflow-wrap: anywhere;
+        }
+
+        .reader-content h1,
+        .reader-content h2,
+        .reader-content h3,
+        .reader-content h4 {
+            font-family: Georgia, serif;
+            color: var(--reader-text);
+            line-height: 1.3;
+            margin: 38px 0 16px;
+        }
+
+        .reader-content h1 { font-size: 34px; }
+
+        .reader-content h2 {
+            font-size: 29px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--reader-line);
+        }
+
+        .reader-content h3 { font-size: 22px; }
+
+        .reader-content p {
+            margin: 0 0 21px;
+            color: #514d45;
+        }
+
+        .reader-content strong { color: var(--reader-text); }
+
+        .reader-content a {
+            color: var(--reader-green);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .reader-content ul,
+        .reader-content ol {
+            padding-left: 28px;
+            margin-bottom: 24px;
+        }
+
+        .reader-content li { margin-bottom: 10px; }
+
+        .reader-content blockquote {
+            margin: 25px 0;
+            padding: 16px 24px;
+            border-left: 3px solid var(--reader-green);
+            background: #f3f1e9;
+            color: var(--reader-muted);
+        }
+
+        .reader-content pre {
+            background: #252b28;
+            color: #f4f1e9;
+            border-radius: 9px;
+            padding: 20px;
+            overflow-x: auto;
+            line-height: 1.6;
+            font-size: 13px;
+        }
+
+        .reader-content code {
+            font-family: "SFMono-Regular", Consolas, monospace;
+            font-size: .88em;
+        }
+
+        .reader-content :not(pre) > code {
+            background: #efede5;
+            color: #294b40;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            margin: 28px 0;
+            border: 1px solid var(--reader-line);
+            border-radius: 8px;
+        }
+
+        .reader-content table {
+            width: 100%;
+            min-width: 650px;
+            border-collapse: collapse;
+            margin: 0;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        .reader-content th,
+        .reader-content td {
+            border: 1px solid var(--reader-line);
+            padding: 14px 16px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        .reader-content th {
+            background: #f1efe8;
+            font-weight: 700;
+        }
+
+        .reader-content hr {
+            border: 0;
+            border-top: 1px solid var(--reader-line);
+            margin: 35px 0;
+        }
+
+        .reader-content mjx-container { max-width: 100%; }
+
+        .reader-content mjx-container[display="true"] {
+            display: block;
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 100%;
+            padding: 18px 0;
+        }
+
+        .reader-content .citation {
+            font-size: .75em;
+            vertical-align: super;
+            margin-left: 2px;
+        }
+
+        .reader-content .citation a {
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .reader-sources {
+            margin-top: 40px;
+            padding: 30px;
+            background: var(--reader-card);
+            border: 1px solid var(--reader-line);
+            border-radius: 15px;
+        }
+
+        .reader-sources h2 {
+            font: 700 27px Georgia, serif;
+            margin: 0 0 20px;
+        }
+
+        .reader-source {
+            padding: 17px 0;
+            border-bottom: 1px solid var(--reader-line);
+        }
+
+        .reader-source:last-child { border-bottom: 0; }
+
+        .reader-source a {
+            color: var(--reader-green);
+            font-weight: 600;
+        }
+
+        .reader-source p {
+            color: var(--reader-muted);
+            font-size: 13px;
+            margin: 6px 0 0;
+        }
+
+        .reader-footer {
+            margin-top: 35px;
+            padding-top: 20px;
+            border-top: 1px solid var(--reader-line);
+            color: var(--reader-muted);
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .reader-loading {
+            color: var(--reader-muted);
+            text-align: center;
+            padding: 30px;
+        }
+
+        .reader-progress-track {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            z-index: 100;
+            background: transparent;
+        }
+
+        #reader-progress {
+            height: 100%;
+            width: 0;
+            background: #c95736;
+            transition: width .08s linear;
+        }
+
+        .reader-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .reader-tool-link,
+        .reader-tool-button {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--reader-line);
+            border-radius: 8px;
+            padding: 8px 12px;
+            background: var(--reader-card);
+            color: var(--reader-green);
+            font: 600 13px Arial, sans-serif;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .reader-tool-primary {
+            background: var(--reader-green);
+            color: white;
+            border-color: var(--reader-green);
+        }
+
+        .reader-toolbar form { margin: 0; }
+
+        .reader-layout {
+            display: grid;
+            grid-template-columns: 190px minmax(0, 1fr) 290px;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .annotation-sidebar {
+            position: sticky;
+            top: 18px;
+            background: var(--reader-card);
+            border: 1px solid var(--reader-line);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .annotation-sidebar h2 {
+            font: 700 22px Georgia, serif;
+            margin: 0 0 16px;
+        }
+
+        .annotation-group { margin: 16px 0; }
+
+        .annotation-group h3 {
+            font: 600 15px Arial, sans-serif;
+            margin: 0 0 9px;
+        }
+
+        .annotation-card {
+            border: 1px solid var(--reader-line);
+            border-radius: 9px;
+            padding: 11px;
+            margin: 8px 0;
+            background: #fffdfa;
+            font-size: 13px;
+        }
+
+        .annotation-card.highlight { background: #fff1bd; }
+
+        .annotation-card.underline {
+            text-decoration: underline;
+            text-decoration-color: #c96d1d;
+            text-underline-offset: 4px;
+        }
+
+        .annotation-card small {
+            display: block;
+            color: var(--reader-muted);
+            margin-top: 7px;
+        }
+
+        .annotation-delete {
+            border: 0;
+            background: transparent;
+            color: #a33;
+            cursor: pointer;
+            padding: 4px 0;
+        }
+
+        .annotation-composer {
+            border-top: 1px solid var(--reader-line);
+            margin-top: 18px;
+            padding-top: 14px;
+        }
+
+        .annotation-composer textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--reader-line);
+            border-radius: 8px;
+            padding: 9px;
+            margin: 6px 0;
+            font: 13px/1.5 Arial, sans-serif;
+        }
+
+        .selection-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 0 0 14px;
+        }
+
+        .selection-tools button {
+            border: 1px solid var(--reader-line);
+            border-radius: 8px;
+            background: #fffdfa;
+            padding: 7px 9px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .reader-content mark.rh-highlight {
+            background: #ffe89a;
+            padding: 0 .05em;
+        }
+
+        .reader-content .rh-underline {
+            text-decoration: underline;
+            text-decoration-color: #c96d1d;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+        }
+
+        /* Floating toolbar for selected article passages */
+        .selection-toolbar {
+            position: fixed;
+            z-index: 1200;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 8px;
+            background: #29251f;
+            border: 1px solid #4a443b;
+            border-radius: 12px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, .2);
+        }
+
+        .selection-toolbar[hidden],
+        .note-modal[hidden] { display: none !important; }
+
+        .selection-toolbar button {
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: white;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .selection-toolbar button:hover { background: #484137; }
+        .selection-toolbar [data-action="highlight"] { color: #ffe69a; }
+        .selection-toolbar [data-action="underline"] { color: #f4bd8b; }
+
+        .note-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(35, 32, 27, .42);
+        }
+
+        .note-modal-card {
+            width: min(480px, 100%);
+            padding: 25px;
+            border-radius: 17px;
+            background: #fffdfa;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, .2);
+        }
+
+        .note-modal-card h2 {
+            margin: 0 0 12px;
+            font: 700 25px Georgia, serif;
+        }
+
+        .note-selected-passage {
+            margin: 0 0 18px;
+            color: #82796d;
+            font-size: 13px;
+            line-height: 1.55;
+            font-style: italic;
+            overflow-wrap: anywhere;
+        }
+
+        .note-modal-card label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .note-modal-card textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 125px;
+            padding: 12px;
+            border: 1px solid #e8dfd2;
+            border-radius: 9px;
+            resize: vertical;
+            font: 14px/1.5 Arial, sans-serif;
+        }
+
+        .note-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .note-modal-actions button {
+            border: 1px solid #e8dfd2;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            background: white;
+            color: #294b40;
+            font-weight: 600;
+        }
+
+        .note-modal-actions button[type="submit"] {
+            background: #302b24;
+            border-color: #302b24;
+            color: white;
+        }
+
+        .reader-toc {
+            position: sticky;
+            top: 22px;
+            padding: 18px 14px;
+            background: var(--reader-card);
+            border: 1px solid var(--reader-line);
+            border-radius: 12px;
+        }
+
+        .reader-toc > p {
+            margin: 0 0 12px;
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            color: var(--reader-muted);
+            font-weight: 700;
+        }
+
+        #article-toc {
+            display: grid;
+            gap: 9px;
+        }
+
+        #article-toc a {
+            color: var(--reader-green);
+            font-size: 12px;
+            line-height: 1.45;
+            text-decoration: none;
+        }
+
+        #article-toc a:hover { text-decoration: underline; }
+
+        #article-toc .toc-subheading {
+            padding-left: 10px;
+            color: var(--reader-muted);
+        }
+
+        .reader-notes {
+            margin-top: 28px;
+            padding: 26px;
+            border: 1px solid var(--reader-line);
+            border-radius: 15px;
+            background: var(--reader-card);
+        }
+
+        .reader-notes h2 {
+            margin: 0 0 8px;
+            font: 700 25px Georgia, serif;
+        }
+
+        .reader-note-help {
+            color: var(--reader-muted);
+            font-size: 13px;
+        }
+
+        .reader-note-form {
+            display: grid;
+            gap: 9px;
+            max-width: 760px;
+            margin: 18px 0 24px;
+        }
+
+        .reader-note-form label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .reader-note-form textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid var(--reader-line);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--reader-text);
+            font: 14px/1.5 Arial, sans-serif;
+            resize: vertical;
+        }
+
+        .reader-note-form .reader-tool-button {
+            justify-self: start;
+        }
+
+        .saved-note {
+            padding: 14px 0;
+            border-top: 1px solid var(--reader-line);
+        }
+
+        .saved-note p {
+            white-space: pre-wrap;
+            margin: 0 0 7px;
+            line-height: 1.6;
+        }
+
+        .saved-note time {
+            color: var(--reader-muted);
+            font-size: 11px;
+        }
+
+        @media (max-width: 1100px) {
+            .reader-layout {
+                grid-template-columns: 180px minmax(0, 1fr);
+            }
+
+            .annotation-sidebar {
+                position: static;
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .reader-layout { grid-template-columns: 1fr; }
+            .reader-toc { position: static; }
+
+            #article-toc {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .reader-header { padding: 0 18px; }
+            .reader-nav a { margin-left: 12px; }
+
+            .reader-container {
+                width: calc(100% - 28px);
+                margin-top: 25px;
+            }
+
+            .reader-content {
+                padding: 22px;
+                font-size: 15px;
+            }
+
+            .reader-sources { padding: 20px; }
+            #article-toc { grid-template-columns: 1fr; }
+            .reader-notes { padding: 19px; }
+        }
+    </style>
+</head>
+
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+
+<div class="reader-progress-track" aria-hidden="true">
+    <div id="reader-progress"></div>
+</div>
+
+{% include 'partials/_site_header.html' %}
+
+<main class="reader-container">
+
+    <a class="reader-back"
+       href="{{ url_for('article_overview', article_id=article.id) }}">
+        ← Back to article overview
+    </a>
+
+    <div class="reader-breadcrumb">
+        <a href="{{ url_for('search', q=article.query or '') }}">Search results</a>
+        &nbsp; / &nbsp;
+        <span>{{ article.title|replace('**', '') }}</span>
+    </div>
+
+    <section class="reader-hero">
+        <p class="reader-eyebrow">RABBIT HOLE · RESEARCH ARTICLE</p>
+
+        <h1>{{ article.title|replace('**', '') }}</h1>
+
+        <p class="reader-subtitle">
+            An exploration of {{ article.query or article.title }},
+            bringing together research and connected ideas.
+        </p>
+
+        <div class="reader-meta">
+            Research article · {{ reading_time }} min read ·
+            {{ article.created_at.strftime('%d %B %Y') if article.created_at else '' }}
+        </div>
+
+        <div class="reader-toolbar">
+            <a class="reader-tool-link"
+               href="{{ url_for('article_overview', article_id=article.id) }}">
+                Article overview
+            </a>
+
+            {% if current_user %}
+                <form method="post"
+                      action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+                    <button class="reader-tool-button" type="submit">
+                        {{ 'Remove from library' if is_saved else 'Save article' }}
+                    </button>
+                </form>
+            {% else %}
+                <a class="reader-tool-link"
+                   href="{{ url_for('auth.register', next=url_for('article_page', article_id=article.id)) }}">
+                    Sign in to save
+                </a>
+            {% endif %}
+
+            {% if current_user %}
+                <a class="reader-tool-link"
+                   href="{{ url_for('article_overview', article_id=article.id) }}#journey-panel">
+                    Add to journey
+                </a>
+            {% else %}
+                <a class="reader-tool-link"
+                   href="{{ url_for('auth.register', next=url_for('article_overview', article_id=article.id)) }}">
+                    Add to journey
+                </a>
+            {% endif %}
+        </div>
+    </section>
+
+    <div class="reader-layout">
+
+        <aside class="reader-toc" aria-label="Article contents">
+            <p>IN THIS ARTICLE</p>
+            <nav id="article-toc">
+                <span>Loading sections…</span>
+            </nav>
+        </aside>
+
+        <article class="reader-content" id="article-content">
+            <p class="reader-loading">Preparing your article...</p>
+        </article>
+
+        <aside class="annotation-sidebar" id="my-notes">
+
+            <h2>
+                ☷ Annotations
+                <span style="float:right;color:var(--reader-muted);font:14px Arial">
+                    {{ annotation_items|length }}
+                </span>
+            </h2>
+
+            {% if current_user %}
+
+                {% for kind, heading in [
+                    ('highlight', 'Highlights'),
+                    ('underline', 'Underlines'),
+                    ('note', 'Notes')
+                ] %}
+
+                    <section class="annotation-group" data-annotation-group="{{ kind }}">
+
+                        <h3>
+                            {{ heading }}
+                            (<span data-annotation-count>{{ annotation_items|selectattr('type', 'equalto', kind)|list|length }}</span>)
+                        </h3>
+
+                        {% for item in annotation_items if item.type == kind %}
+
+                            <div class="annotation-card {{ kind }}" data-annotation-id="{{ item.id }}">
+
+                                {% if item.selected_text %}
+                                    <div>“{{ item.selected_text }}”</div>
+                                {% endif %}
+
+                                {% if item.note %}
+                                    <p>{{ item.note }}</p>
+                                {% endif %}
+
+                                <small>
+                                    {{ item.created_at.strftime('%d %b %Y') if item.created_at else '' }}
+                                </small>
+
+                                <form method="post"
+                                      class="annotation-delete-form"
+                                      data-annotation-id="{{ item.id }}"
+                                      action="{{ url_for('delete_article_annotation', article_id=article.id, annotation_id=item.id) }}">
+
+                                    <button class="annotation-delete" type="submit">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        {% else %}
+
+                            <p class="reader-note-help">Nothing here yet.</p>
+
+                        {% endfor %}
+
+                    </section>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="reader-note-help">
+                    Highlight passages, underline important ideas
+                    and save personal notes with a free account.
+                </p>
+
+                <a class="reader-tool-link"
+                   href="{{ url_for('auth.register', next=url_for('article_page', article_id=article.id)) }}">
+                    Create account to annotate
+                </a>
+
+            {% endif %}
+
+        </aside>
+
+    </div>
+
+    <section class="reader-sources">
+
+        <h2>Research references</h2>
+
+        {% for reference in article.research_sources %}
+
+            <div class="reader-source"
+                 id="source-{{ reference.citation_label|lower }}">
+
+                <strong>{{ loop.index }}.</strong>
+
+                <a href="{{ reference.source.url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    {{ reference.source.title }}
+                </a>
+
+                <p>
+                    {{ reference.source.provider }}
+
+                    {% if reference.source.publication_year %}
+                        · {{ reference.source.publication_year }}
+                    {% endif %}
+
+                    {% if reference.source.doi %}
+                        · DOI: {{ reference.source.doi }}
+                    {% endif %}
+                </p>
+
+            </div>
+
+        {% else %}
+
+            <p>No research references are available for this article.</p>
+
+        {% endfor %}
+
+    </section>
+
+    <footer class="reader-footer">
+        Rabbit Hole · Follow your curiosity. Discover the connections.
+    </footer>
+
+</main>
+
+{% if current_user %}
+<div class="selection-toolbar"
+     id="selection-toolbar"
+     role="toolbar"
+     aria-label="Text annotation tools"
+     hidden>
+    <button type="button" data-action="highlight">Highlight</button>
+    <button type="button" data-action="underline">Underline</button>
+    <button type="button" data-action="note">Add note</button>
+    <span id="selection-status" aria-live="polite"
+          style="display:none;color:#f2dfbd;font-size:12px;padding:0 7px;"></span>
+</div>
+
+<form method="post"
+      action="{{ url_for('save_article_annotation', article_id=article.id) }}"
+      id="annotation-form">
+    <input type="hidden" id="selected-text" name="selected_text">
+    <input type="hidden" id="annotation-type" name="annotation_type" value="note">
+
+    <div class="note-modal" id="note-modal" hidden>
+        <div class="note-modal-card"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="note-modal-title">
+            <h2 id="note-modal-title">Add a note</h2>
+            <p class="note-selected-passage" id="note-selected-passage"></p>
+
+            <label for="annotation-note">Your thoughts</label>
+            <textarea id="annotation-note"
+                      name="note"
+                      placeholder="Your thoughts..."></textarea>
+
+            <div class="note-modal-actions">
+                <button type="button" id="cancel-note">Cancel</button>
+                <button type="submit">Save note</button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+<script>
+    const rawArticle = {{ article.content|tojson }};
+    const articleContainer = document.getElementById("article-content");
+
+    function protectMath(markdown) {
+
+        const mathBlocks = [];
+
+        markdown = markdown.replace(
+            /\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g,
+            (match) => {
+                const token = `MATHDISPLAYTOKEN${mathBlocks.length}END`;
+                mathBlocks.push(match);
+                return `\n\n${token}\n\n`;
+            }
+        );
+
+        markdown = markdown.replace(
+            /\\\(([\s\S]*?)\\\)|(?<!\$)\$([^$\n]+)\$(?!\$)/g,
+            (match) => {
+                const token = `MATHINLINETOKEN${mathBlocks.length}END`;
+                mathBlocks.push(match);
+                return token;
+            }
+        );
+
+        return { markdown, mathBlocks };
+    }
+
+
+    function restoreMath(html, mathBlocks) {
+
+        return html.replace(
+            /MATH(?:DISPLAY|INLINE)TOKEN(\d+)END/g,
+            (match, index) => mathBlocks[Number(index)] || match
+        );
+    }
+
+
+    function formatCitations(html) {
+
+        return html.replace(
+            /\[S(\d+)\]/g,
+            (match, number) => {
+
+                const sourceId = `source-s${number}`;
+
+                return `<sup class="citation">
+                    <a href="#${sourceId}"
+                       aria-label="Go to research reference ${number}">
+                        ${number}
+                    </a>
+                </sup>`;
+            }
+        );
+    }
+
+
+    async function renderArticle() {
+
+        if (
+            typeof marked === "undefined" ||
+            typeof DOMPurify === "undefined"
+        ) {
+            articleContainer.textContent = rawArticle;
+            return;
+        }
+
+        marked.setOptions({
+            gfm: true,
+            breaks: false
+        });
+
+        const protectedContent = protectMath(rawArticle);
+
+        let html = marked.parse(protectedContent.markdown);
+
+        html = restoreMath(
+            html,
+            protectedContent.mathBlocks
+        );
+
+        html = formatCitations(html);
+
+        articleContainer.innerHTML = DOMPurify.sanitize(html, {
+            ADD_TAGS: ["mjx-container"],
+            ADD_ATTR: ["class", "id", "aria-label"]
+        });
+
+        articleContainer.querySelectorAll("table").forEach(table => {
+
+            const wrapper = document.createElement("div");
+
+            wrapper.className = "table-scroll";
+
+            table.parentNode.insertBefore(wrapper, table);
+
+            wrapper.appendChild(table);
+
+        });
+
+        if (
+            window.MathJax &&
+            window.MathJax.typesetPromise
+        ) {
+            await window.MathJax.typesetPromise([
+                articleContainer
+            ]);
+        }
+    }
+
+
+    // Annotation data is supplied by Flask; IDs are retained for safe deletion.
+    const savedMarks = [
+        {% for item in annotation_items %}
+        {
+            id: {{ item.id|tojson }},
+            type: {{ item.type|tojson }},
+            selected_text: {{ item.selected_text|tojson }},
+            note: {{ item.note|tojson }},
+            created_at: {{ item.created_at.strftime('%d %b %Y')|tojson if item.created_at else '""' }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    function normalisePassage(value) {
+        return (value || "").replace(/\s+/g, " ").trim();
+    }
+
+    function getArticleTextMap() {
+        const blockTags = new Set([
+            "ADDRESS", "ARTICLE", "ASIDE", "BLOCKQUOTE", "DD", "DIV",
+            "DL", "DT", "FIGCAPTION", "FIGURE", "FOOTER", "H1", "H2",
+            "H3", "H4", "H5", "H6", "HEADER", "LI", "MAIN", "OL",
+            "P", "SECTION", "TABLE", "TBODY", "TD", "TH", "THEAD",
+            "TR", "UL"
+        ]);
+        const walker = document.createTreeWalker(
+            articleContainer,
+            NodeFilter.SHOW_TEXT,
+            {
+                acceptNode(node) {
+                    if (!node.nodeValue || !node.nodeValue.length) return NodeFilter.FILTER_REJECT;
+                    const parent = node.parentElement;
+                    if (!parent || parent.closest("script, style, pre, code, a, mjx-container")) {
+                        return NodeFilter.FILTER_REJECT;
+                    }
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            }
+        );
+        const raw = [];
+        let node;
+        let previousBlock = null;
+        while ((node = walker.nextNode())) {
+            let block = node.parentElement;
+            while (block && block !== articleContainer && !blockTags.has(block.tagName)) {
+                block = block.parentElement;
+            }
+            if (raw.length && block && previousBlock && block !== previousBlock) {
+                raw.push({ char: " ", node: null, start: 0, end: 0 });
+            }
+            for (let i = 0; i < node.nodeValue.length; i += 1) {
+                raw.push({
+                    char: /\s/.test(node.nodeValue[i]) ? " " : node.nodeValue[i],
+                    node,
+                    start: i,
+                    end: i + 1
+                });
+            }
+            previousBlock = block;
+        }
+
+        const chars = [];
+        const map = [];
+        let pendingSpace = null;
+        raw.forEach(part => {
+            if (part.char === " ") {
+                if (chars.length) {
+                    if (!pendingSpace) pendingSpace = { ...part };
+                    else if (part.node === pendingSpace.node) pendingSpace.end = part.end;
+                }
+                return;
+            }
+            if (pendingSpace) {
+                chars.push(" ");
+                map.push(pendingSpace);
+                pendingSpace = null;
+            }
+            chars.push(part.char);
+            map.push(part);
+        });
+        return { text: chars.join(""), map };
+    }
+
+    function wrapMappedRange(type, mappedParts) {
+        const ranges = new Map();
+        mappedParts.forEach(part => {
+            if (!part.node) return;
+            const current = ranges.get(part.node);
+            if (current) {
+                current.start = Math.min(current.start, part.start);
+                current.end = Math.max(current.end, part.end);
+            } else {
+                ranges.set(part.node, { start: part.start, end: part.end });
+            }
+        });
+        Array.from(ranges.entries()).reverse().forEach(([originalNode, offsets]) => {
+            if (!originalNode.parentNode) return;
+            let selectedNode = originalNode;
+            if (offsets.end < selectedNode.nodeValue.length) selectedNode.splitText(offsets.end);
+            if (offsets.start > 0) selectedNode = selectedNode.splitText(offsets.start);
+            const wrapper = document.createElement(type === "highlight" ? "mark" : "span");
+            wrapper.className = type === "highlight" ? "rh-highlight" : "rh-underline";
+            selectedNode.parentNode.replaceChild(wrapper, selectedNode);
+            wrapper.appendChild(selectedNode);
+        });
+    }
+
+    function applySavedMarks() {
+        const marks = savedMarks.filter(item =>
+            item.selected_text && (item.type === "highlight" || item.type === "underline")
+        );
+        marks.forEach(item => {
+            const target = normalisePassage(item.selected_text);
+            if (!target) return;
+            const searchable = getArticleTextMap();
+            const index = searchable.text.indexOf(target);
+            if (index === -1) {
+                console.warn("Rabbit Hole could not locate a saved annotation passage:", item.id);
+                return;
+            }
+            wrapMappedRange(item.type, searchable.map.slice(index, index + target.length));
+        });
+    }
+
+
+    function buildArticleToc() {
+
+        const toc = document.getElementById("article-toc");
+
+        const headings = articleContainer.querySelectorAll(
+            "h2, h3"
+        );
+
+        toc.innerHTML = "";
+
+        headings.forEach((heading, index) => {
+
+            if (!heading.id) {
+                heading.id = `article-section-${index + 1}`;
+            }
+
+            const link = document.createElement("a");
+
+            link.href = `#${heading.id}`;
+
+            link.textContent = heading.textContent;
+
+            if (heading.tagName === "H3") {
+                link.classList.add("toc-subheading");
+            }
+
+            toc.appendChild(link);
+
+        });
+
+        if (!headings.length) {
+            toc.innerHTML = "<span>No section headings</span>";
+        }
+    }
+
+
+    function updateReaderProgress() {
+
+        const track = document.getElementById("reader-progress");
+
+        const scrollable =
+            document.documentElement.scrollHeight - window.innerHeight;
+
+        const progress = scrollable > 0
+            ? (window.scrollY / scrollable) * 100
+            : 0;
+
+        track.style.width =
+            `${Math.min(100, Math.max(0, progress))}%`;
+    }
+
+
+    const selectedTextField = document.getElementById("selected-text");
+    const annotationTypeField = document.getElementById("annotation-type");
+    const annotationForm = document.getElementById("annotation-form");
+    const selectionToolbar = document.getElementById("selection-toolbar");
+    const noteModal = document.getElementById("note-modal");
+    const noteTextarea = document.getElementById("annotation-note");
+    const notePassage = document.getElementById("note-selected-passage");
+    const cancelNote = document.getElementById("cancel-note");
+
+    let capturedSelection = "";
+    let capturedRange = null;
+    const articleId = {{ article.id|tojson }};
+
+    function hasSavedMark(type, passage) {
+        const wanted = normalisePassage(passage);
+        return savedMarks.some(item =>
+            item.type === type &&
+            normalisePassage(item.selected_text) === wanted
+        );
+    }
+
+    function updateSelectionToolbarState() {
+        if (!selectionToolbar || !capturedSelection) return;
+
+        const status = document.getElementById("selection-status");
+        let duplicateMessage = "";
+
+        selectionToolbar.querySelectorAll("button[data-action]").forEach(button => {
+            const action = button.dataset.action;
+            const isMark = action === "highlight" || action === "underline";
+            const alreadySaved = isMark && hasSavedMark(action, capturedSelection);
+
+            button.disabled = alreadySaved;
+            button.style.opacity = alreadySaved ? ".45" : "1";
+            button.style.cursor = alreadySaved ? "not-allowed" : "pointer";
+
+            if (alreadySaved) {
+                duplicateMessage = action === "highlight"
+                    ? "Already highlighted"
+                    : "Already underlined";
+            }
+        });
+
+        if (status) {
+            status.textContent = duplicateMessage;
+            status.style.display = duplicateMessage ? "inline" : "none";
+        }
+    }
+
+    function captureArticleSelection() {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+
+        const selected = selection.toString().trim();
+        if (!selected) return;
+
+        const range = selection.getRangeAt(0);
+        if (!articleContainer.contains(range.commonAncestorContainer)) return;
+
+        capturedSelection = selected;
+        capturedRange = range.cloneRange();
+        if (selectedTextField) selectedTextField.value = selected;
+
+        if (selectionToolbar) {
+            const rect = range.getBoundingClientRect();
+            selectionToolbar.hidden = false;
+
+            const toolbarWidth = selectionToolbar.offsetWidth;
+            const toolbarHeight = selectionToolbar.offsetHeight;
+            let left = rect.left + (rect.width / 2) - (toolbarWidth / 2);
+            let top = rect.top - toolbarHeight - 12;
+
+            left = Math.max(10, Math.min(left, window.innerWidth - toolbarWidth - 10));
+            if (top < 10) top = rect.bottom + 12;
+
+            selectionToolbar.style.left = `${left}px`;
+            selectionToolbar.style.top = `${top}px`;
+            updateSelectionToolbarState();
+        }
+    }
+
+    articleContainer.addEventListener("mouseup", captureArticleSelection);
+    articleContainer.addEventListener("keyup", captureArticleSelection);
+
+    // Prevent the selection disappearing before the toolbar button is activated.
+    selectionToolbar?.addEventListener("mousedown", event => event.preventDefault());
+
+    function updateAnnotationCount(type, delta) {
+        const count = document.querySelector(
+            `[data-annotation-group="${type}"] [data-annotation-count]`
+        );
+        if (count) count.textContent = String(Math.max(0, Number(count.textContent || 0) + delta));
+    }
+
+    function addAnnotationCard(annotation) {
+        const group = document.querySelector(
+            `[data-annotation-group="${annotation.type}"]`
+        );
+        if (!group) return;
+        const empty = group.querySelector(".reader-note-help");
+        if (empty) empty.remove();
+
+        const card = document.createElement("div");
+        card.className = `annotation-card ${annotation.type}`;
+        card.dataset.annotationId = annotation.id;
+
+        if (annotation.selected_text) {
+            const passage = document.createElement("div");
+            passage.textContent = `“${annotation.selected_text}”`;
+            card.appendChild(passage);
+        }
+        if (annotation.note) {
+            const note = document.createElement("p");
+            note.textContent = annotation.note;
+            card.appendChild(note);
+        }
+        const date = document.createElement("small");
+        date.textContent = annotation.created_at || "";
+        card.appendChild(date);
+
+        const form = document.createElement("form");
+        form.method = "post";
+        form.className = "annotation-delete-form";
+        form.dataset.annotationId = annotation.id;
+        form.action = `/article/${articleId}/annotations/${annotation.id}/delete`;
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.className = "annotation-delete";
+        button.textContent = "Delete";
+        form.appendChild(button);
+        card.appendChild(form);
+        group.appendChild(card);
+        updateAnnotationCount(annotation.type, 1);
+    }
+
+    function applyRangeMark(type, sourceRange) {
+        if (!sourceRange || !articleContainer) return;
+        const range = sourceRange.cloneRange();
+        const walker = document.createTreeWalker(articleContainer, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+            if (!node.nodeValue || !range.intersectsNode(node)) continue;
+            if (node.parentElement?.closest("script, style, pre, code, a, mjx-container")) continue;
+            nodes.push(node);
+        }
+        nodes.reverse().forEach(textNode => {
+            let start = textNode === range.startContainer ? range.startOffset : 0;
+            let end = textNode === range.endContainer ? range.endOffset : textNode.nodeValue.length;
+            start = Math.max(0, Math.min(start, textNode.nodeValue.length));
+            end = Math.max(0, Math.min(end, textNode.nodeValue.length));
+            if (start >= end || !textNode.parentNode) return;
+            let selectedNode = textNode;
+            if (end < selectedNode.nodeValue.length) selectedNode.splitText(end);
+            if (start > 0) selectedNode = selectedNode.splitText(start);
+            const wrapper = document.createElement(type === "highlight" ? "mark" : "span");
+            wrapper.className = type === "highlight" ? "rh-highlight" : "rh-underline";
+            selectedNode.parentNode.replaceChild(wrapper, selectedNode);
+            wrapper.appendChild(selectedNode);
+        });
+    }
+
+    selectionToolbar?.querySelectorAll("button[data-action]").forEach(button => {
+        button.addEventListener("click", async () => {
+            if (!capturedSelection || !annotationForm) return;
+            const action = button.dataset.action;
+            selectedTextField.value = capturedSelection;
+
+            if (action === "highlight" || action === "underline") {
+                if (hasSavedMark(action, capturedSelection)) {
+                    updateSelectionToolbarState();
+                    return;
+                }
+                const passage = capturedSelection;
+                const rangeToMark = capturedRange ? capturedRange.cloneRange() : null;
+                annotationTypeField.value = action;
+                button.disabled = true;
+                try {
+                    const response = await fetch(annotationForm.action, {
+                        method: "POST",
+                        body: new FormData(annotationForm),
+                        headers: { "Accept": "application/json" }
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || "The annotation could not be saved.");
+                    }
+                    applyRangeMark(action, rangeToMark);
+                    savedMarks.push(result.annotation);
+                    addAnnotationCard(result.annotation);
+                    selectionToolbar.hidden = true;
+                    window.getSelection()?.removeAllRanges();
+                    capturedSelection = "";
+                    capturedRange = null;
+                } catch (error) {
+                    alert(error.message);
+                    button.disabled = false;
+                }
+                return;
+            }
+
+            if (action === "note") {
+                annotationTypeField.value = "note";
+                notePassage.textContent = `“${capturedSelection}”`;
+                noteTextarea.value = "";
+                noteModal.hidden = false;
+                selectionToolbar.hidden = true;
+                noteTextarea.focus();
+            }
+        });
+    });
+
+    // Delete annotations in the background so the reader never loses their position.
+    document.addEventListener("submit", async event => {
+        const form = event.target.closest(".annotation-delete-form");
+        if (!form) return;
+        event.preventDefault();
+        const card = form.closest(".annotation-card");
+        const id = Number(form.dataset.annotationId);
+        if (!card || !id) return;
+        const button = form.querySelector("button[type='submit']");
+        if (button) button.disabled = true;
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers: { "Accept": "application/json" }
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "The annotation could not be deleted.");
+            }
+            const type = ["highlight", "underline", "note"].find(kind => card.classList.contains(kind));
+            const isMark = type === "highlight" || type === "underline";
+            card.remove();
+            if (type) updateAnnotationCount(type, -1);
+            const group = document.querySelector(`[data-annotation-group="${type}"]`);
+            if (group && !group.querySelector(".annotation-card")) {
+                const empty = document.createElement("p");
+                empty.className = "reader-note-help";
+                empty.textContent = "Nothing here yet.";
+                group.appendChild(empty);
+            }
+            const index = savedMarks.findIndex(item => Number(item.id) === id);
+            if (index !== -1) savedMarks.splice(index, 1);
+            if (isMark) {
+                const scrollPosition = window.scrollY;
+                await renderArticle();
+                applySavedMarks();
+                window.scrollTo({ top: scrollPosition, behavior: "instant" });
+            }
+        } catch (error) {
+            alert(error.message);
+            if (button) button.disabled = false;
+        }
+    });
+
+
+    function closeNoteModal() {
+        if (noteModal) noteModal.hidden = true;
+        if (selectionToolbar) selectionToolbar.hidden = true;
+    }
+
+    cancelNote?.addEventListener("click", closeNoteModal);
+    noteModal?.addEventListener("click", event => {
+        if (event.target === noteModal) closeNoteModal();
+    });
+
+    noteTextarea?.addEventListener("keydown", event => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            annotationForm.requestSubmit();
+        }
+    });
+
+    annotationForm?.addEventListener("submit", event => {
+        const kind = annotationTypeField.value;
+        if (kind !== "note") {
+            event.preventDefault();
+            return;
+        }
+        if (!noteTextarea.value.trim()) {
+            event.preventDefault();
+            alert("Please write your note before saving.");
+        }
+    });
+
+    document.addEventListener("selectionchange", () => {
+        const selection = window.getSelection();
+        if ((!selection || selection.isCollapsed) && (!noteModal || noteModal.hidden)) {
+            if (selectionToolbar) selectionToolbar.hidden = true;
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && noteModal && !noteModal.hidden) {
+            closeNoteModal();
+        }
+    });
+
+
+    window.addEventListener(
+        "scroll",
+        updateReaderProgress,
+        { passive: true }
+    );
+
+    window.addEventListener(
+        "resize",
+        updateReaderProgress
+    );
+
+
+    window.addEventListener("load", async () => {
+
+        await renderArticle();
+
+        applySavedMarks();
+
+        buildArticleToc();
+
+        updateReaderProgress();
+
+    });
+
+
+    // Account dropdown on the article reader page.
+    document.querySelectorAll("[data-account-menu]").forEach(menu => {
+        const toggle = menu.querySelector("[data-account-menu-toggle]");
+        const panel = menu.querySelector("[data-account-menu-panel]");
+
+        if (!toggle || !panel || toggle.dataset.dropdownReady === "true") return;
+        toggle.dataset.dropdownReady = "true";
+
+        toggle.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const opening = panel.hidden;
+            panel.hidden = !opening;
+            toggle.setAttribute("aria-expanded", String(opening));
+        });
+
+        panel.addEventListener("click", event => event.stopPropagation());
+
+        document.addEventListener("click", event => {
+            if (!menu.contains(event.target)) {
+                panel.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                panel.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+    });
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore your chronological Rabbit Hole discovery history.">
+    <title>History | Rabbit Hole</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .exploration-history-page{width:min(770px,calc(100% - 40px));margin:42px auto 90px;color:var(--ink)}
+        .exploration-history-head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:34px}
+        .exploration-history-title h1{margin:5px 0 7px;font:700 clamp(34px,4vw,42px)/1.12 Georgia,"Times New Roman",serif;letter-spacing:-1.2px}
+        .exploration-history-title>p:last-child{margin:0;color:var(--muted);font-size:16px}
+        .history-clear-form{flex:0 0 auto}
+        .history-clear-button{display:inline-flex;align-items:center;gap:9px;padding:10px 17px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted);font:600 14px inherit;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+        .history-clear-button:hover{border-color:var(--terracotta);color:var(--terracotta);background:#fffaf5}
+        .history-day{margin:0 0 28px}
+        .history-day-label{margin:0 0 14px;color:var(--muted);font-size:14px;font-weight:600;letter-spacing:.035em}
+        .history-timeline{position:relative;display:grid;gap:13px;padding-left:29px}
+        .history-timeline:before{content:"";position:absolute;top:12px;bottom:12px;left:10px;width:2px;background:#e7ded2}
+        .history-timeline-item{position:relative;min-width:0}
+        .history-timeline-item:before{content:"";position:absolute;left:-25px;top:17px;width:12px;height:12px;border-radius:50%;background:#d8791e;box-shadow:0 0 0 3px #f8f4ed}
+        .history-timeline-card{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:76px;padding:12px 14px;background:#fffefd;border:1px solid #e8dfd4;border-radius:14px;color:var(--ink);text-decoration:none;transition:border-color .16s,transform .16s,color .16s}
+        .history-timeline-card:hover,.history-timeline-card:focus-visible{border-color:#e9b88e;color:#c65e0d;transform:translateX(2px);outline:none}
+        .history-card-copy{min-width:0;display:grid;gap:5px}
+        .history-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px;color:var(--muted);font-size:12px}
+        .history-category{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:4px 9px;border-radius:20px;background:#f2e7d5;color:#87652d;line-height:1.2}
+        .history-category:before{content:"";width:6px;height:6px;flex:0 0 auto;border-radius:50%;background:currentColor}
+        .history-category[data-category="technology"]{background:#f5e6d5;color:#bd6c1f}
+        .history-category[data-category="philosophy"]{background:#f0e8d5;color:#90703b}
+        .history-category[data-category="physics"],.history-category[data-category="physics & space"]{background:#e9e5ef;color:#51436f}
+        .history-category[data-category="history"]{background:#dcebea;color:#326c6a}
+        .history-topic-title{margin:0;overflow-wrap:anywhere;font-size:17px;font-weight:500;line-height:1.3}
+        .history-arrow{flex:0 0 auto;color:#82796d;font-size:22px;line-height:1}
+        .history-timeline-card:hover .history-arrow{color:#c65e0d}
+        .history-empty-state{padding:30px 24px;border:1px dashed #e4d9cb;border-radius:15px;background:#fffdfa;color:var(--muted);text-align:center}
+        .history-empty-state p{margin:0 0 14px}
+        .history-empty-state a{color:var(--green);font-weight:650}
+        @media(max-width:600px){.exploration-history-page{width:calc(100% - 30px);margin-top:30px}.exploration-history-head{align-items:flex-start;flex-direction:column}.history-clear-form{align-self:flex-end}.history-timeline{padding-left:25px}.history-timeline-item:before{left:-21px}.history-timeline-card{padding:12px;min-height:72px}}
+    </style>
+</head>
+<body>
+{% include 'partials/_site_header.html' %}
+<main class="exploration-history-page">
+    <div class="exploration-history-head">
+        <div class="exploration-history-title">
+            <p class="eyebrow">YOUR READING PATHS</p>
+            <h1>Exploration History</h1>
+            <p>The path you've taken through the archive.</p>
+        </div>
+        {% if history_items %}
+        <form class="history-clear-form" method="post" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Clear your exploration history? Your saved articles, annotations and journeys will not be affected.');">
+            <button class="history-clear-button" type="submit" aria-label="Clear exploration history"><span aria-hidden="true">▤</span> Clear</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if history_items %}
+        {% for day_key, items in history_items|groupby('day_key')|reverse %}
+        <section class="history-day" aria-label="{{ items[0].day_label }}">
+            <h2 class="history-day-label">{{ items[0].day_label }}</h2>
+            <div class="history-timeline">
+                {% for item in items|sort(attribute='visited_at', reverse=true) %}
+                <div class="history-timeline-item">
+                    <a class="history-timeline-card" href="{{ item.url }}">
+                        <span class="history-card-copy">
+                            <span class="history-card-meta">
+                                <span class="history-category" data-category="{{ item.category|lower }}">{{ item.category }}</span>
+                                <span>{{ item.visited_at|relative_time }}</span>
+                            </span>
+                            <span class="history-topic-title">{{ item.title }}</span>
+                        </span>
+                        <span class="history-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    {% else %}
+        <div class="history-empty-state">
+            <p>Your exploration history will appear here as you discover topics.</p>
+            <a href="{{ url_for('explore') }}">Explore the archive →</a>
+        </div>
+    {% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,693 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="description"
+          content="Rabbit Hole turns one question into a map. Explore how ideas connect, read deeply, and keep a record of the path you took.">
+
+    <title>Rabbit Hole | Explore the connections between ideas</title>
+    <link rel="canonical" href="{{ seo_base_url }}{{ url_for('home') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="Rabbit Hole | Explore the connections between ideas">
+    <meta property="og:description" content="Rabbit Hole turns one question into a map. Explore how ideas connect, read deeply, and keep a record of the path you took.">
+    <meta property="og:url" content="{{ seo_base_url }}{{ url_for('home') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Rabbit Hole | Explore the connections between ideas">
+    <meta name="twitter:description" content="Rabbit Hole turns one question into a map. Explore how ideas connect, read deeply, and keep a record of the path you took.">
+    <script type="application/ld+json">
+    {{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Rabbit Hole", "url": seo_base_url ~ url_for('home'), "description": "Explore how ideas connect, read deeply, and follow the path between them."}|tojson }}
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+<header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark">◎</span>
+        <span>Rabbit<span class="brand-accent">Hole</span></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+        <a href="{{ url_for('home') }}" class="active" aria-current="page">Home</a>
+        <a href="{{ url_for('explore') }}">Explore</a>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('my_library') }}" {% if not current_user %}title="Sign in to save your discoveries"{% endif %}>My Library</a>
+        <a href="{{ url_for('my_journeys') }}" {% if not current_user %}title="Sign in to create journeys"{% endif %}>My Journeys</a>
+        <a href="{{ url_for('history_page') }}" {% if not current_user %}title="Sign in to save your history"{% endif %}>History</a>
+    </nav>
+
+    <div class="header-actions">
+        <div class="header-help">
+            <button
+                class="search-nav"
+                id="header-help-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="header-help-panel"
+            >
+                ⌕ <span>Search</span>
+            </button>
+
+            <div class="header-help-panel" id="header-help-panel" hidden>
+                <p class="help-panel-title">How can we help?</p>
+
+                <form action="{{ url_for('help_centre') }}" method="get">
+                    <label class="visually-hidden" for="header-help-search">
+                        Search Rabbit Hole help
+                    </label>
+                    <input
+                        id="header-help-search"
+                        type="search"
+                        name="q"
+                        placeholder="Search how to use Rabbit Hole..."
+                    >
+                </form>
+
+                <p class="help-panel-label">COMMON QUESTIONS</p>
+
+                <a href="{{ url_for('help_centre') }}#getting-started">
+                    How do I get started?
+                </a>
+                <a href="{{ url_for('help_centre') }}#saving-articles">
+                    How do I save an article?
+                </a>
+                <a href="{{ url_for('help_centre') }}#journeys">
+                    What are journeys?
+                </a>
+
+                <a class="help-panel-all" href="{{ url_for('help_centre') }}">
+                    Visit the Help Centre →
+                </a>
+            </div>
+        </div>
+
+        
+        
+{% if current_user %}
+    <div class="account-menu" data-account-menu>
+        <button
+            class="account-menu-toggle"
+            type="button"
+            data-account-menu-toggle
+            aria-label="Open account menu"
+            aria-expanded="false"
+            aria-controls="account-panel"
+        >
+            <span class="account-menu-avatar">
+                {{ current_user.username[0]|upper }}
+            </span>
+            <span class="account-menu-name">
+                {{ current_user.username }}
+            </span>
+        </button>
+
+        <div class="account-menu-panel" id="account-panel"
+             data-account-menu-panel hidden>
+
+            <div class="account-menu-user">
+                <strong>{{ current_user.username }}</strong>
+                <span>{{ current_user.email }}</span>
+            </div>
+
+            <a href="{{ url_for('profile_settings') }}">
+                <span class="menu-icon">♙</span>
+                Profile &amp; Settings
+            </a>
+
+            <a href="{{ url_for('dashboard') }}">
+                <span class="menu-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a class="menu-logout" href="{{ url_for('logout') }}">
+                <span class="menu-icon">⇥</span>
+                Sign out
+            </a>
+        </div>
+    </div>
+
+{% elif guest_mode_active %}
+
+    <div class="account-menu" data-account-menu>
+        <button
+            class="account-menu-toggle"
+            type="button"
+            data-account-menu-toggle
+            aria-label="Open guest account menu"
+            aria-expanded="false"
+            aria-controls="guest-account-panel"
+        >
+            <span class="account-menu-avatar">
+                G
+            </span>
+            <span class="account-menu-name">
+                Guest 001
+            </span>
+        </button>
+
+        <div class="account-menu-panel" id="guest-account-panel"
+     data-account-menu-panel hidden>
+
+    <div class="account-menu-user">
+        <strong>Guest account</strong>
+    </div>
+
+    <a href="{{ url_for('profile_settings') }}">
+        <span class="menu-icon">♙</span>
+        Profile &amp; Settings
+    </a>
+
+    <a href="{{ url_for('dashboard') }}">
+        <span class="menu-icon">▦</span>
+        Dashboard
+    </a>
+
+    <a class="menu-logout" href="{{ url_for('logout') }}">
+        <span class="menu-icon">⇥</span>
+        Sign out
+    </a>
+
+ </div>
+    </div>
+
+{% else %}
+    <a class="primary-button" href="{{ url_for('auth.register') }}">Create a free account</a>
+{% endif %}
+
+
+    </div>
+</header>
+
+<main>
+    <section class="hero page-width" id="explore">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> A CURIOSITY ENGINE</p>
+
+            <h1>Follow a thread.<br>See where it <em>leads.</em></h1>
+
+            <p class="hero-description">
+                Rabbit Hole turns one question into a map. Explore how ideas
+                connect, read the substance behind them, and keep a record of
+                the path you took.
+            </p>
+
+            <form class="search-form" action="{{ url_for('search') }}" method="get">
+                <label class="visually-hidden" for="topic-search">Search a topic</label>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input id="topic-search" type="search" name="q"
+                       placeholder="Search a topic — black holes, ancient Rome..."
+                       required>
+                <button type="submit">Explore <span aria-hidden="true">→</span></button>
+            </form>
+
+            <div class="suggestions">
+                <span class="suggestion-label">TRY</span>
+                <a href="{{ url_for('search', q='Black Holes') }}">Black Holes</a>
+                <a href="{{ url_for('search', q='Ancient Rome') }}">Ancient Rome</a>
+                <a href="{{ url_for('search', q='The Titanic') }}">The Titanic</a>
+                <a href="{{ url_for('search', q='Neural Networks') }}">Neural Networks</a>
+            </div>
+        </div>
+
+        <section class="map-card" aria-label="Interactive topic map">
+            <div class="map-card-heading">
+                <span>A LIVE SLICE OF THE MAP</span>
+                <span id="map-topic-count">11 TOPICS</span>
+            </div>
+
+            <div class="map-canvas">
+                <svg id="home-map" viewBox="0 0 460 390"
+                     role="img" aria-label="Interactive map of connected topics">
+                    <defs>
+                        <radialGradient id="rootGlow">
+                            <stop offset="0%" stop-color="#315e50" stop-opacity=".22"/>
+                            <stop offset="100%" stop-color="#315e50" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+
+                    <circle cx="230" cy="195" r="143" class="map-orbit"/>
+                    <circle cx="230" cy="195" r="108" class="map-orbit"/>
+                    <circle cx="230" cy="195" r="73" class="map-orbit"/>
+
+                    <g class="map-edges">
+                        <line x1="230" y1="195" x2="230" y2="80"/>
+                        <line x1="230" y1="195" x2="320" y2="195"/>
+                        <line x1="230" y1="195" x2="230" y2="285"/>
+                        <line x1="230" y1="195" x2="115" y2="195"/>
+                        <line x1="230" y1="80" x2="310" y2="38"/>
+                        <line x1="230" y1="80" x2="150" y2="38"/>
+                        <line x1="230" y1="80" x2="320" y2="195"/>
+                        <line x1="320" y1="195" x2="385" y2="195"/>
+                        <line x1="320" y1="195" x2="310" y2="335"/>
+                        <line x1="230" y1="285" x2="150" y2="335"/>
+                        <line x1="230" y1="285" x2="310" y2="335"/>
+                        <line x1="115" y1="195" x2="50" y2="195"/>
+                        <line x1="115" y1="195" x2="150" y2="38"/>
+                        <line x1="115" y1="195" x2="50" y2="195"/>
+                        <line x1="230" y1="195" x2="150" y2="335"/>
+                    </g>
+
+                    <g class="map-node science" tabindex="0" role="button"
+                       aria-label="Explore Gravitational Waves"
+                       data-title="Gravitational Waves" data-slug="black-holes">
+                        <circle cx="150" cy="38" r="9"/>
+                        <text x="150" y="20">Gravitational</text>
+                        <text x="150" y="31" class="tiny-label">Waves</text>
+                    </g>
+
+                    <g class="map-node technology" tabindex="0" role="button"
+                       aria-label="Explore Deep Learning"
+                       data-title="Deep Learning" data-slug="machine-learning">
+                        <circle cx="310" cy="38" r="9"/>
+                        <text x="310" y="20">Deep Learning</text>
+                    </g>
+
+                    <g class="map-node technology" tabindex="0" role="button"
+                       aria-label="Explore Machine Learning"
+                       data-title="Machine Learning" data-slug="machine-learning">
+                        <circle cx="230" cy="80" r="10"/>
+                        <circle cx="230" cy="80" r="2.5" class="node-core"/>
+                        <text x="230" y="102">Machine Learning</text>
+                    </g>
+
+                    <g class="map-node science" tabindex="0" role="button"
+                       aria-label="Explore Black Holes"
+                       data-title="Black Holes" data-slug="black-holes">
+                        <circle cx="50" cy="195" r="10"/>
+                        <text x="50" y="218">Black Holes</text>
+                    </g>
+
+                    <g class="map-node science" tabindex="0" role="button"
+                       aria-label="Explore General Relativity"
+                       data-title="General Relativity" data-slug="black-holes">
+                        <circle cx="115" cy="195" r="10"/>
+                        <circle cx="115" cy="195" r="2.5" class="node-core"/>
+                        <text x="115" y="218">General Relativity</text>
+                    </g>
+
+                    <g class="map-node technology selected-node" tabindex="0" role="button"
+                       aria-label="Explore Artificial Intelligence"
+                       data-title="Artificial Intelligence" data-slug="artificial-intelligence">
+                        <circle cx="230" cy="195" r="34" fill="url(#rootGlow)" class="root-halo"/>
+                        <circle cx="230" cy="195" r="24" class="root-ring"/>
+                        <circle cx="230" cy="195" r="17" class="root-circle"/>
+                        <circle cx="230" cy="195" r="7" class="node-core"/>
+                        <text x="230" y="232" class="root-label">Artificial</text>
+                        <text x="230" y="244" class="root-label">Intelligence</text>
+                    </g>
+
+                    <g class="map-node technology" tabindex="0" role="button"
+                       aria-label="Explore Neural Networks"
+                       data-title="Neural Networks" data-slug="machine-learning">
+                        <circle cx="320" cy="195" r="10"/>
+                        <circle cx="320" cy="195" r="2.5" class="node-core"/>
+                        <text x="320" y="218">Neural Networks</text>
+                    </g>
+
+                    <g class="map-node science" tabindex="0" role="button"
+                       aria-label="Explore Event Horizon Telescope"
+                       data-title="Event Horizon Telescope" data-slug="black-holes">
+                        <circle cx="385" cy="195" r="9"/>
+                        <text x="385" y="218">Event Horizon</text>
+                        <text x="385" y="230" class="tiny-label">Telescope</text>
+                    </g>
+
+                    <g class="map-node technology" tabindex="0" role="button"
+                       aria-label="Explore Natural Language Processing"
+                       data-title="Natural Language Processing" data-slug="machine-learning">
+                        <circle cx="230" cy="285" r="10"/>
+                        <circle cx="230" cy="285" r="2.5" class="node-core"/>
+                        <text x="230" y="307">Natural Language</text>
+                        <text x="230" y="319" class="tiny-label">Processing</text>
+                    </g>
+
+                    <g class="map-node history" tabindex="0" role="button"
+                       aria-label="Explore Ancient Rome"
+                       data-title="Ancient Rome" data-slug="ancient-rome">
+                        <circle cx="150" cy="335" r="9"/>
+                        <text x="150" y="357">Ancient Rome</text>
+                    </g>
+
+                    <g class="map-node technology" tabindex="0" role="button"
+                       aria-label="Explore Large Language Models"
+                       data-title="Large Language Models" data-slug="artificial-intelligence">
+                        <circle cx="310" cy="335" r="9"/>
+                        <text x="310" y="357">Large Language</text>
+                        <text x="310" y="369" class="tiny-label">Models</text>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="map-legend">
+                <span><i class="legend-dot technology-dot"></i> Technology</span>
+                <span><i class="legend-dot history-dot"></i> History</span>
+                <span><i class="legend-dot science-dot"></i> Science</span>
+            </div>
+
+            <p class="map-selected" aria-live="polite">
+                Selected: <strong id="selected-topic">Artificial Intelligence</strong>
+            </p>
+            <p class="map-hint">Tap any node to explore it</p>
+        </section>
+    </section>
+
+    <section class="featured-section page-width">
+        <div class="section-heading">
+            <h2>AN UNEXPECTED THREAD</h2>
+            <span>Rotates daily</span>
+        </div>
+
+        <article class="featured-card">
+            <div class="featured-art" aria-hidden="true">
+                <div class="ship-illustration">
+                    <div class="ship-smoke"></div>
+                    <div class="ship-funnels"><i></i><i></i><i></i><i></i></div>
+                    <div class="ship-deck"></div>
+                    <div class="ship-hull"></div>
+                    <div class="sea sea-one"></div>
+                    <div class="sea sea-two"></div>
+                    <div class="sea sea-three"></div>
+                </div>
+            </div>
+
+            <div class="featured-copy">
+                <p class="eyebrow accent-text">{{ featured.category }} · {{ featured.read_time }} MIN READ</p>
+                <h3>{{ featured.title }}</h3>
+                <p>{{ featured.summary }}</p>
+                <a class="text-link" href="{{ url_for('topic_page', slug=featured.slug) }}">
+                    Start down this hole <span aria-hidden="true">→</span>
+                </a>
+            </div>
+        </article>
+    </section>
+
+    <section class="threads-section page-width">
+        <div class="section-heading">
+            <h2>FOUR THREADS TO PULL</h2>
+            <a href="{{ url_for('search', q='') }}">ALL TOPICS</a>
+        </div>
+
+        <div class="thread-grid">
+            <a class="thread-card" href="{{ url_for('topic_page', slug='artificial-intelligence') }}">
+                <div class="thread-art art-machines"><span>Machines that learn</span></div>
+                <div class="thread-card-copy">
+                    <h3>Machines that learn</h3>
+                    <p>From symbol manipulation to language models.</p>
+                </div>
+            </a>
+
+            <a class="thread-card" href="{{ url_for('topic_page', slug='ancient-rome') }}">
+                <div class="thread-art art-rome"><span>The Roman world</span></div>
+                <div class="thread-card-copy">
+                    <h3>The Roman world</h3>
+                    <p>Empire, engineering, and a city frozen in ash.</p>
+                </div>
+            </a>
+
+            <a class="thread-card" href="{{ url_for('topic_page', slug='black-holes') }}">
+                <div class="thread-art art-black-hole"><span>◉</span></div>
+                <div class="thread-card-copy">
+                    <h3>Spacetime &amp; the dark</h3>
+                    <p>Gravity, horizons, and the instruments that test them.</p>
+                </div>
+            </a>
+
+            <a class="thread-card" href="{{ url_for('topic_page', slug='the-titanic') }}">
+                <div class="thread-art art-ocean"><span>≈ ⚓ ≈</span></div>
+                <div class="thread-card-copy">
+                    <h3>The drowned &amp; the deep</h3>
+                    <p>Liners, wrecks, and the light at the bottom of the sea.</p>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <section class="how-section page-width" id="how-it-works">
+        <div class="how-intro">
+            <p class="eyebrow">THE RABBIT HOLE EXPERIENCE</p>
+            <h2>Curiosity is the starting point.</h2>
+            <p>There is no feed here deciding what you see next. Follow connections at your own pace and keep the discoveries that matter to you.</p>
+            <a class="primary-button" href="#home-map">◎ Open the map</a>
+        </div>
+
+        <div class="how-steps">
+            <article>
+                <span>01</span>
+                <div><h3>Search a topic</h3><p>Begin with a question, concept, place, or idea.</p></div>
+            </article>
+            <article>
+                <span>02</span>
+                <div><h3>Wander the map</h3><p>Every topic opens a graph of connections. Follow one, then another.</p></div>
+            </article>
+            <article>
+                <span>03</span>
+                <div><h3>Keep what matters</h3><p>Later, you will be able to highlight, annotate, save, and build journeys.</p></div>
+            </article>
+        </div>
+    </section>
+
+    <section class="detour-section page-width">
+        <div class="section-heading"><h2>WORTH THE DETOUR</h2></div>
+        <div class="detour-grid">
+            <a href="{{ url_for('topic_page', slug='the-titanic') }}" class="detour-card art-ocean">
+                <span>HISTORY · 6 min</span><h3>The Titanic</h3>
+            </a>
+            <a href="{{ url_for('topic_page', slug='black-holes') }}" class="detour-card art-black-hole">
+                <span>SCIENCE · 6 min</span><h3>Black Holes</h3>
+            </a>
+            <a href="{{ url_for('topic_page', slug='artificial-intelligence') }}" class="detour-card art-machines">
+                <span>TECHNOLOGY · 6 min</span><h3>Artificial Intelligence</h3>
+            </a>
+        </div>
+    </section>
+
+    <section class="welcome-banner page-width" id="account">
+        {% if current_user %}
+            <div>
+                <h2>Welcome back, {{ current_user.username }}.</h2>
+                <p>Your library, journeys and highlights are waiting.</p>
+            </div>
+            <a class="light-button" href="{{ url_for('dashboard') }}">Open dashboard <span>→</span></a>
+        {% else %}
+            <div>
+                <h2>Curiosity brought you here.</h2>
+                <p>Explore the map as a guest, or create an account to keep what you find.</p>
+            </div>
+            <div class="welcome-actions">
+                <a class="light-button" href="{{ url_for('auth.register') }}">
+                    Sign up <span>→</span>
+                </a>
+                <a class="light-button outline-light" href="{{ url_for('continue_as_guest') }}">
+                    Continue as guest
+                </a>
+            </div>
+        {% endif %}
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-main page-width">
+        <div class="footer-brand">
+            <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">◎</span>Rabbit<span class="brand-accent">Hole</span></a>
+            <p>A curiosity engine for following the connections between ideas. Search a topic, wander the map, read deeply, and keep what you find.</p>
+        </div>
+        <div class="footer-links">
+            <div><h3>EXPLORE</h3><a href="#topic-search">Search topics</a><a href="{{ url_for('topic_page', slug='black-holes') }}">Black holes</a><a href="{{ url_for('topic_page', slug='ancient-rome') }}">Ancient Rome</a></div>
+            <div><h3>RESEARCH</h3><a href="#library">My Library</a><a href="#journeys">My Journeys</a><a href="#history">History</a></div>
+        </div>
+    </div>
+    <div class="footer-bottom page-width">
+        Rabbit Hole is a demonstration prototype. Topic articles are sample content attributed to their reference sources; no third-party article text is reproduced.
+    </div>
+</footer>
+
+
+<script>
+    // Account dropdown works for both visitors and guests.
+    // Capture phase prevents guest.js from toggling the same menu twice.
+    document.addEventListener("click", function (event) {
+        const toggle = event.target.closest("[data-account-menu-toggle]");
+        if (toggle) {
+            const menu = toggle.closest("[data-account-menu]");
+            const panel = menu ? menu.querySelector("[data-account-menu-panel]") : null;
+            if (!menu || !panel) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const willOpen = panel.hidden;
+            panel.hidden = !willOpen;
+            toggle.setAttribute("aria-expanded", String(willOpen));
+            return;
+        }
+        document.querySelectorAll("[data-account-menu]").forEach(function (menu) {
+            if (!menu.contains(event.target)) {
+                const panel = menu.querySelector("[data-account-menu-panel]");
+                const button = menu.querySelector("[data-account-menu-toggle]");
+                if (panel) panel.hidden = true;
+                if (button) button.setAttribute("aria-expanded", "false");
+            }
+        });
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        document.querySelectorAll("[data-account-menu]").forEach(function (menu) {
+            const panel = menu.querySelector("[data-account-menu-panel]");
+            const button = menu.querySelector("[data-account-menu-toggle]");
+            if (panel) panel.hidden = true;
+            if (button) button.setAttribute("aria-expanded", "false");
+        });
+    });
+
+    const map = document.getElementById("home-map");
+    const headerSearch = document.getElementById("header-help-toggle");
+    const helpPanel = document.getElementById("header-help-panel");
+    const helpSearch = document.getElementById("header-help-search");
+
+    headerSearch?.addEventListener("click", function () {
+        const isExpanded =
+            headerSearch.getAttribute("aria-expanded") === "true";
+
+        headerSearch.setAttribute("aria-expanded", String(!isExpanded));
+        helpPanel.hidden = isExpanded;
+
+         if (!isExpanded) {
+            helpSearch?.focus();
+         }
+    });
+
+    document.addEventListener("click", function (event) {
+         if (
+               helpPanel &&
+               headerSearch &&
+         !event.target.closest(".header-help")
+    ) {
+        helpPanel.hidden = true;
+        headerSearch.setAttribute("aria-expanded", "false");
+    }
+});
+
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && helpPanel && headerSearch) {
+        helpPanel.hidden = true;
+        headerSearch.setAttribute("aria-expanded", "false");
+        headerSearch.focus();
+    }
+});
+    const nodes = Array.from(map.querySelectorAll(".map-node"));
+    const edgesGroup = map.querySelector(".map-edges");
+    const edges = Array.from(edgesGroup.querySelectorAll("line"));
+
+    /*
+     * Give each edge the IDs of its two endpoint nodes.
+     * Coordinates correspond to the node positions in the SVG.
+     */
+    const nodePositions = {
+        "150,38": "Gravitational Waves",
+        "310,38": "Deep Learning",
+        "230,80": "Machine Learning",
+        "50,195": "Black Holes",
+        "115,195": "General Relativity",
+        "230,195": "Artificial Intelligence",
+        "320,195": "Neural Networks",
+        "385,195": "Event Horizon Telescope",
+        "230,285": "Natural Language Processing",
+        "150,335": "Ancient Rome",
+        "310,335": "Large Language Models"
+    };
+
+    function findNodeAt(x, y) {
+        const key = `${x},${y}`;
+        const title = nodePositions[key];
+
+        return nodes.find(node => node.dataset.title === title);
+    }
+
+    edges.forEach(edge => {
+        const from = findNodeAt(edge.getAttribute("x1"), edge.getAttribute("y1"));
+        const to = findNodeAt(edge.getAttribute("x2"), edge.getAttribute("y2"));
+
+        if (from && to) {
+            edge.dataset.from = from.dataset.title;
+            edge.dataset.to = to.dataset.title;
+            edge.classList.add("map-edge");
+        }
+    });
+
+    function highlightConnections(node) {
+        const title = node.dataset.title;
+
+        map.classList.add("has-hover");
+
+        nodes.forEach(item => {
+            item.classList.toggle("hovered-node", item === node);
+        });
+
+        edges.forEach(edge => {
+            const connected =
+                edge.dataset.from === title ||
+                edge.dataset.to === title;
+
+            edge.classList.toggle("connected-edge", connected);
+            edge.classList.toggle("unrelated-edge", !connected);
+        });
+    }
+
+    function clearConnectionHighlight() {
+        map.classList.remove("has-hover");
+
+        nodes.forEach(node => {
+            node.classList.remove("hovered-node");
+        });
+
+        edges.forEach(edge => {
+            edge.classList.remove("connected-edge", "unrelated-edge");
+        });
+    }
+
+    function exploreNode(node) {
+        const title = node.dataset.title;
+        const slug = node.dataset.slug;
+
+        document.getElementById("selected-topic").textContent = title;
+
+        nodes.forEach(item => item.classList.remove("selected-node"));
+        node.classList.add("selected-node");
+
+        if (slug) {
+            window.location.href = `/topic/${slug}`;
+        }
+    }
+
+    nodes.forEach(node => {
+        node.addEventListener("mouseenter", () => {
+            highlightConnections(node);
+        });
+
+        node.addEventListener("mouseleave", clearConnectionHighlight);
+
+        node.addEventListener("focus", () => {
+            highlightConnections(node);
+        });
+
+        node.addEventListener("blur", clearConnectionHighlight);
+
+        node.addEventListener("click", () => {
+            exploreNode(node);
+        });
+
+        node.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                exploreNode(node);
+            }
+        });
+    });
+</script>
+
+<script src="{{ url_for('static', filename='guest.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description"
+          content="Log in to Rabbit Hole and continue your research journey.">
+
+    <title>Welcome Back | Rabbit Hole</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+            background:
+                radial-gradient(ellipse at center,
+                #ffffff 0%, #faf8f3 55%, #f3f0e9 100%);
+            font-family: Arial, Helvetica, sans-serif;
+            color: #302e2a;
+        }
+
+        .auth-wrapper {
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            margin-bottom: 30px;
+            font-family: Georgia, serif;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .brand-icon {
+            width: 19px;
+            height: 19px;
+            border: 1px solid #b9b5ad;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-icon::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border: 1px solid #aaa59b;
+            border-radius: 50%;
+        }
+
+        .brand-name span {
+            color: #c75b35;
+        }
+
+        h1 {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 21px;
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        .subtitle {
+            color: #89847c;
+            font-size: 12px;
+            margin-bottom: 26px;
+        }
+
+        .auth-card {
+            width: 100%;
+            padding: 23px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid #e9e4dc;
+            border-radius: 17px;
+            box-shadow: 0 18px 35px rgba(58, 48, 35, 0.07);
+            text-align: left;
+        }
+
+        .google-button {
+            width: 100%;
+            height: 37px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            border: 1px solid #ddd7ce;
+            border-radius: 8px;
+            background: transparent;
+            color: #393631;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .google-button:hover {
+            background: #faf9f6;
+        }
+
+        .google-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 17px 0 20px;
+            color: #89847c;
+            font-size: 11px;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            height: 1px;
+            flex: 1;
+            background: #e9e4dc;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .forgot-link {
+            color: #36594f;
+            font-size: 11px;
+            text-decoration: none;
+        }
+
+        .forgot-link:hover,
+        .footer-link:hover {
+            text-decoration: underline;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 14px;
+            height: 14px;
+            color: #8b867d;
+            pointer-events: none;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            height: 37px;
+            padding: 0 55px 0 30px;
+            border: 1px solid #ded8cf;
+            border-radius: 8px;
+            background: #fffefd;
+            color: #37332e;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #82998b;
+            box-shadow: 0 0 0 2px rgba(76, 112, 94, 0.08);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #99938a;
+        }
+
+        /* Password visibility control */
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: #36594f;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .login-button {
+            width: 100%;
+            height: 37px;
+            margin-top: 1px;
+            border: none;
+            border-radius: 8px;
+            background: #29483f;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .login-button:hover {
+            background: #203b33;
+        }
+
+        .auth-footer {
+            margin-top: 19px;
+            font-size: 12px;
+            color: #858078;
+        }
+
+        .footer-link {
+            color: #36594f;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .privacy-note {
+            max-width: 330px;
+            margin: 25px auto 0;
+            color: #a09a90;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .flash-message {
+            padding: 10px;
+            margin-bottom: 14px;
+            border-radius: 7px;
+            font-size: 12px;
+            background: #f7eee9;
+            color: #8a4635;
+        }
+
+        .flash-message.success { background: #e8f1e9; color: #315d40; }
+        .flash-message.warning { background: #fff4df; color: #80551b; }
+        .resend-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e9e4dc; }
+        .resend-box p { margin: 0 0 9px; color: #89847c; font-size: 11px; line-height: 1.5; }
+        .resend-box input { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #ded8cf; border-radius: 8px; font-size: 13px; }
+        .resend-box button { width: 100%; min-height: 38px; margin-top: 8px; border: 1px solid #29483f; border-radius: 8px; background: transparent; color: #29483f; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .resend-box button:hover { background: #f0f4f0; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+        @media (max-width: 480px) {
+            .auth-wrapper {
+                max-width: 360px;
+            }
+
+            .auth-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="auth-wrapper">
+
+        <div class="brand">
+            <div class="brand-icon"></div>
+            <div class="brand-name">
+                Rabbit<span>Hole</span>
+            </div>
+        </div>
+
+        <h1>Welcome back</h1>
+        <p class="subtitle">Log in to your account</p>
+
+        <section class="auth-card">
+
+            <a href="{{ url_for('auth.google_login') }}" class="google-button">
+
+                <svg class="google-icon" viewBox="0 0 48 48"
+                     aria-hidden="true">
+                    <path fill="#EA4335"
+                          d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                          transform="translate(2 2) scale(.92)"/>
+                    <path fill="#4285F4"
+                          d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.77 7.18l7.73 6C44.42 38.03 46.98 31.89 46.98 24.55z"/>
+                    <path fill="#FBBC05"
+                          d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.2a24 24 0 0 0 0 21.58l7.98-6.2z"/>
+                    <path fill="#34A853"
+                          d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+
+                Continue with Google
+
+            </a>
+
+            <div class="divider">OR</div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('auth.login') }}">
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="email">Email</label>
+                    </div>
+
+                    <div class="input-wrapper">
+                        <svg class="input-icon" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.7" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14"
+                                  rx="2"/>
+                            <path d="m3 7 9 6 9-6"/>
+                        </svg>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="you@example.com"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="password">Password</label>
+
+                        <a href="#"
+                           class="forgot-link">
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    <div class="input-wrapper">
+                        <svg class="input-icon" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.7" aria-hidden="true">
+                            <rect x="4" y="10" width="16" height="11"
+                                  rx="2"/>
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                        </svg>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            onclick="togglePassword('password', this)"
+                        >
+                            Show
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">
+                    Log in
+                </button>
+
+            </form>
+
+            <form class="resend-box" method="POST" action="{{ url_for('auth.resend_verification') }}">
+                <p>Didn't receive your verification email, or has the link expired? Enter your email and we'll send another link.</p>
+                <label class="visually-hidden" for="resend-email">Email address</label>
+                <input type="email" id="resend-email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                <button type="submit">Resend verification email</button>
+            </form>
+
+        </section>
+
+        <div class="auth-footer">
+            Don't have an account?
+            <a href="{{ url_for('auth.register') }}"
+               class="footer-link">
+                Create one
+            </a>
+        </div>
+
+        <p class="privacy-note">
+            Your saved topics, journeys and annotations are private
+            to your account.
+        </p>
+
+    </main>
+
+    <script>
+        function togglePassword(inputId, button) {
+            const input = document.getElementById(inputId);
+
+            if (input.type === "password") {
+                input.type = "text";
+                button.textContent = "Hide";
+            } else {
+                input.type = "password";
+                button.textContent = "Show";
+            }
+        }
+    </script>
+
+</body>
+</html>

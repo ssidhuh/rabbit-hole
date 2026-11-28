@@ -1,0 +1,397 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore topics, discover connected ideas, and find reliable reading sources with Rabbit Hole.">
+    <title>Explore Topics | Rabbit Hole</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .explore-page {
+            width: min(1250px, calc(100% - 40px));
+            margin: 42px auto 70px;
+        }
+
+        .explore-heading h1 {
+            font: 700 clamp(32px, 4vw, 43px)/1.15 Georgia, serif;
+            letter-spacing: -1px;
+            margin: 0 0 10px;
+        }
+
+        .explore-heading > p:last-of-type {
+            color: var(--muted);
+            margin: 0 0 25px;
+        }
+
+        .explore-search {
+            max-width: 760px;
+            margin-bottom: 30px;
+        }
+
+        .explore-search input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .error-message {
+            color: #a33b32;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+
+        .explore-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin: 0 0 28px;
+        }
+
+        .explore-filter {
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 7px 15px;
+            background: var(--card);
+            color: #625c53;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .explore-filter:hover,
+        .explore-filter.active {
+            background: var(--green);
+            border-color: var(--green);
+            color: white;
+        }
+
+        .explore-results-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+
+        .explore-results-heading h2 {
+            font: 500 12px/1.5 Inter, sans-serif;
+            letter-spacing: 2px;
+            margin: 0;
+        }
+
+        .explore-results-heading span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .explore-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .explore-card {
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+        .explore-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(44, 37, 24, .07);
+        }
+
+        .explore-card-image {
+            width: 100%;
+            height: 175px;
+            object-fit: cover;
+            display: block;
+            background: #e8e5dc;
+        }
+
+        .explore-image-fallback {
+            height: 175px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(140deg, #e1e7dc, #f4e9d8);
+            color: var(--green);
+            font: 48px Georgia, serif;
+        }
+
+        .explore-card-body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .explore-card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .explore-card h3 {
+            font: 700 20px/1.25 Georgia, serif;
+            margin: 10px 0 8px;
+        }
+
+        .explore-card-description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0 0 18px;
+        }
+
+        .explore-card-bottom {
+            width: 100%;
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .explore-source {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .explore-source a {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .explore-open {
+            border: 0;
+            background: none;
+            padding: 0;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--green);
+            cursor: pointer;
+        }
+
+        .explore-open:hover {
+            text-decoration: underline;
+        }
+
+        .explore-empty {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 35px 22px;
+            background: rgba(255, 253, 250, .7);
+            text-align: center;
+        }
+
+        .explore-empty h2 {
+            font: 700 23px Georgia, serif;
+            margin: 8px 0;
+        }
+
+        .explore-empty p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        @media (max-width: 800px) {
+            .explore-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 520px) {
+            .explore-page {
+                width: calc(100% - 30px);
+                margin-top: 28px;
+            }
+
+            .explore-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .explore-card-image,
+            .explore-image-fallback {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+
+{% set active_page = 'search' %}
+{% include "partials/_header.html" %}
+
+<main class="explore-page">
+    <section class="explore-heading">
+        <p class="eyebrow">A CURIOSITY ENGINE</p>
+        <h1>Explore the unknown.</h1>
+        <p>Follow a question, find a source, and see where the next connection leads.</p>
+
+        <form class="search-form explore-search"
+              id="explore-search"
+              action="{{ url_for('search') }}"
+              method="get">
+            <label class="visually-hidden" for="explore-query">Search any topic</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="explore-query" type="search" name="q"
+                   value="{{ query }}"
+                   placeholder="Search any topic — black holes, Roman history..."
+                   required>
+            <button type="submit">Search →</button>
+        </form>
+
+        {% if error_message %}
+            <p class="error-message" role="alert">{{ error_message }}</p>
+        {% endif %}
+    </section>
+
+    <nav class="explore-filters" aria-label="Filter topics by category">
+        {% for category in [
+            'All', 'Technology', 'History', 'Science',
+            'Art & Culture', 'Nature & Environment', 'Mathematics'
+        ] %}
+            <button class="explore-filter{% if loop.first %} active{% endif %}"
+                    type="button"
+                    data-category="{{ category }}">
+                {{ category }}
+            </button>
+        {% endfor %}
+    </nav>
+
+    <div class="explore-results-heading">
+        <h2>{% if query %}SEARCH RESULTS{% else %}DISCOVER SOMETHING NEW{% endif %}</h2>
+        <span id="explore-result-count">{{ results|length }} topics</span>
+    </div>
+
+    <section class="explore-grid" id="explore-grid">
+        {% for result in results %}
+            <article class="explore-card"
+                     data-topic-category="{{ result.category|default('Explore', true) }}">
+
+                {% if result.image %}
+                    <img class="explore-card-image"
+                         src="{{ result.image }}"
+                         alt="Image related to {{ result.title }}"
+                         loading="lazy"
+                         referrerpolicy="no-referrer"
+                         onerror="this.hidden=true; this.nextElementSibling.hidden=false;">
+                    <div class="explore-image-fallback" hidden aria-hidden="true">◎</div>
+                {% else %}
+                    <div class="explore-image-fallback" aria-hidden="true">◎</div>
+                {% endif %}
+
+                <div class="explore-card-body">
+                    <div class="explore-card-meta">
+                        <span>{{ result.category|default('Explore', true) }}</span>
+                        <span>·</span>
+                        <span>{{ result.read_time|default(5) }} min read</span>
+                    </div>
+
+                    <h3>{{ result.title }}</h3>
+
+                    <p class="explore-card-description">
+                        {{ result.summary|default(result.description, true) }}
+                    </p>
+
+                    <div class="explore-card-bottom">
+                        <span class="explore-source">
+                            Source:
+                            {% if result.source_url %}
+                                <a href="{{ result.source_url }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    {{ result.source|default('Read source', true) }}
+                                </a>
+                            {% else %}
+                                {{ result.source|default('Rabbit Hole collection', true) }}
+                            {% endif %}
+                        </span>
+
+                        <form action="{{ url_for('generate_article_route') }}"
+                              method="POST">
+                            <input type="hidden" name="query" value="{{ result.title }}">
+                            <button class="explore-open" type="submit">
+                                Explore this idea →
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        {% else %}
+            <div class="explore-empty">
+                <p class="eyebrow">NO RESULTS YET</p>
+                <h2>{% if query %}We couldn't find that topic.{% else %}Start exploring.{% endif %}</h2>
+                <p>
+                    {% if query %}
+                        Try a different search term. If the research services are unavailable,
+                        please try again shortly.
+                    {% else %}
+                        Search for any subject to discover research and connected ideas.
+                    {% endif %}
+                </p>
+            </div>
+        {% endfor %}
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-main page-width">
+        <div class="footer-brand">
+            <a class="brand" href="{{ url_for('home') }}">◎ Rabbit<span class="brand-accent">Hole</span></a>
+            <p>Follow your curiosity. Discover the connections.</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    const filterButtons = document.querySelectorAll(".explore-filter");
+    const topicCards = document.querySelectorAll(".explore-card");
+    const resultCount = document.getElementById("explore-result-count");
+
+    filterButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            const category = button.dataset.category;
+
+            filterButtons.forEach(item => item.classList.remove("active"));
+            button.classList.add("active");
+
+            let visibleCount = 0;
+
+            topicCards.forEach(card => {
+                const cardCategory = card.dataset.topicCategory.toLowerCase();
+                const matches = category === "All"
+                    || cardCategory === category.toLowerCase();
+
+                card.hidden = !matches;
+
+                if (matches) visibleCount++;
+            });
+
+            resultCount.textContent = `${visibleCount} topics`;
+        });
+    });
+</script>
+
+<script src="{{ url_for('static', filename='guest.js') }}"></script>
+
+</body>
+</html>

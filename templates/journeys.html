@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Journeys | Rabbit Hole</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.journeys-page{width:min(970px,calc(100% - 40px));margin:38px auto 70px}
+.journeys-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:28px}
+.journeys-heading h1{margin:4px 0 3px;font:700 clamp(32px,4vw,42px)/1.15 Georgia,serif;letter-spacing:-1px}
+.journeys-heading p:last-child{margin:5px 0 0;color:var(--muted)}
+.new-journey-btn{border:0;border-radius:11px;background:var(--ink);color:white;padding:13px 18px;font-weight:650;cursor:pointer;white-space:nowrap}
+.new-journey-btn:hover{background:var(--green)}
+.journeys-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.journey-card{padding:18px 20px 14px;background:var(--card);border:1px solid var(--line);border-radius:17px}
+.journey-card-title{display:flex;align-items:flex-start;gap:9px;margin-bottom:13px}
+.journey-card-dot{width:10px;height:10px;margin-top:8px;border-radius:50%;background:var(--terracotta);flex:0 0 auto}
+.journey-card h2{margin:0;font:600 19px/1.35 Georgia,serif;overflow-wrap:anywhere}
+.journey-topic-chips{display:flex;flex-wrap:wrap;gap:7px;min-height:28px;margin-bottom:14px}
+.journey-topic-chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 9px;background:#f0ebe2;color:#554e44;font-size:12px;line-height:1.35}
+.journey-topic-chip:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--terracotta)}
+.journey-card-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:11px;color:var(--muted);font-size:13px}
+.journey-card-footer a{color:var(--ink);font-weight:650}.journey-card-footer a:hover{color:var(--green)}
+.journeys-empty{padding:28px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.journeys-empty p{color:var(--muted)}
+@media(max-width:600px){.journeys-top{align-items:flex-start;flex-direction:column}.journeys-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+{% include 'partials/_site_header.html' %}
+<main class="journeys-page">
+<div class="journeys-top">
+<section class="journeys-heading"><p class="eyebrow">YOUR READING PATHS</p><h1>My Journeys</h1><p>String topics into a research path you can follow and revisit.</p></section>
+<form method="POST" action="{{ url_for('create_journey') }}"><button class="new-journey-btn" type="submit">＋ New journey</button></form>
+</div>
+{% if journeys %}
+<section class="journeys-grid" aria-label="Your journeys">
+{% for journey in journeys %}
+<article class="journey-card">
+<div class="journey-card-title"><span class="journey-card-dot"></span><h2>{{ journey.title }}</h2></div>
+<div class="journey-topic-chips">
+{% for step in journey.steps[:4] %}
+{% if step.topic %}<span class="journey-topic-chip">{{ step.topic.title }}</span>
+{% elif step.article %}<span class="journey-topic-chip">{{ step.article.title }}</span>{% endif %}
+{% endfor %}
+</div>
+<div class="journey-card-footer"><span>{{ journey.steps|length }} {{ 'topic' if journey.steps|length == 1 else 'topics' }}</span><a href="{{ url_for('journey_detail', journey_id=journey.id) }}">Open →</a></div>
+</article>
+{% endfor %}
+</section>
+{% else %}
+<section class="journeys-empty"><h2>Your first journey starts with a discovery.</h2><p>Open an article or topic and add it to a journey to begin building your research path.</p><a href="{{ url_for('explore') }}">Explore the archive →</a></section>
+{% endif %}
+</main></body></html>

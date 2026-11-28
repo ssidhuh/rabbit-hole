@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% set seo_title = article.title|replace('**', '')|striptags|trim %}
+    {% set seo_description = (overview or article.summary or seo_title)|striptags|trim|truncate(160, True, '…') %}
+    {% set canonical_url = seo_base_url ~ url_for('article_page', article_id=article.id) %}
+    <meta name="description" content="{{ seo_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="{{ seo_title }}">
+    <meta property="og:description" content="{{ seo_description }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ seo_title }}">
+    <meta name="twitter:description" content="{{ seo_description }}">
+    <title>{{ seo_title }} · Rabbit Hole</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* Compact article overview banner */
+        .overview-hero {
+            min-height: unset;
+            padding: 24px 40px;
+        }
+
+        .overview-hero h1 {
+            margin: 8px 0;
+        }
+
+        .overview-meta {
+            margin-top: 12px;
+        }
+
+        .overview-hero-actions {
+            margin-top: 14px;
+        }
+
+        .overview-page {
+            width: min(1120px, calc(100% - 40px));
+            margin: 38px auto 80px;
+        }
+
+        .overview-back {
+            color: var(--green);
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .overview-back:hover { text-decoration: underline; }
+
+        .overview-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 24px;
+            padding: clamp(24px, 6vw, 40px);
+            color: #fff;
+            background:
+                linear-gradient(90deg, rgba(29,27,24,.86), rgba(29,27,24,.38)),
+                linear-gradient(135deg, #6e685e, #272521);
+            min-height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .overview-hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse at 80% 15%,
+                rgba(255,255,255,.12),
+                transparent 42%
+            );
+        }
+
+        .overview-hero > * { position: relative; z-index: 1; }
+
+        .overview-eyebrow {
+            display: inline-flex;
+            align-self: flex-start;
+            background: #f5e8d8;
+            color: #a85b25;
+            padding: 7px 13px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        /* Article title: reduced to a restrained editorial size */
+        .overview-hero h1 {
+            color: #fff;
+            font: 700 clamp(26px, 2.2vw, 32px)/1.16 Georgia, serif;
+            letter-spacing: -.5px;
+            max-width: 760px;
+            margin: 8px 0;
+        }
+
+        .overview-summary {
+            color: rgba(255,255,255,.88);
+            font-size: 17px;
+            line-height: 1.7;
+            max-width: 760px;
+        }
+
+        .overview-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 18px;
+            margin-top: 12px;
+        }
+
+        .overview-meta span {
+            color: rgba(255,255,255,.83);
+            font-size: 12px;
+        }
+
+        .overview-hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 11px;
+            margin-top: 14px;
+        }
+
+        .overview-hero-actions form { margin: 0; }
+
+        .overview-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--green);
+            border-radius: 9px;
+            padding: 11px 16px;
+            background: var(--green);
+            color: white;
+            font: 600 13px Arial, sans-serif;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+
+        .overview-button:hover {
+            transform: translateY(-1px);
+            filter: brightness(.96);
+            color: white;
+        }
+
+        .overview-button.read {
+            background: #c96d1d;
+            border-color: #c96d1d;
+            padding: 13px 21px;
+        }
+
+        .overview-button.light {
+            background: #fffdfa;
+            color: #282722;
+            border-color: #e7dfd3;
+            padding: 13px 20px;
+        }
+
+        .overview-button.outline {
+            background: transparent;
+            color: #fff;
+            border-color: rgba(255,255,255,.65);
+            padding: 13px 20px;
+        }
+
+        .overview-button.secondary {
+            background: transparent;
+            color: var(--green);
+        }
+
+        .overview-flashes { margin: 14px 0; }
+
+        .overview-flashes p {
+            padding: 10px 13px;
+            border-radius: 8px;
+            background: #edf2ed;
+            color: var(--green);
+            font-size: 13px;
+        }
+
+        .overview-main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.75fr) minmax(260px, .85fr);
+            gap: 22px;
+            margin-top: 28px;
+            align-items: stretch;
+        }
+
+        .overview-map-card,
+        .overview-topics-card,
+        .overview-panel {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 24px;
+            min-width: 0;
+        }
+
+        .overview-map-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .overview-map-head h2,
+        .overview-topics-card h2,
+        .overview-panel h2,
+        .overview-section h2 {
+            font: 700 25px Georgia, serif;
+            margin: 0 0 9px;
+        }
+
+        .overview-map-head p,
+        .overview-topics-card > p,
+        .overview-panel p {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 3px 0 0;
+            line-height: 1.6;
+        }
+
+        .graph-expand {
+            flex-shrink: 0;
+            border: 1px solid var(--line);
+            background: #fffdfa;
+            color: var(--text);
+            border-radius: 9px;
+            padding: 9px 13px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* Radial knowledge map, styled to match the homepage map */
+        .article-graph {
+            width: 100%;
+            height: 500px;
+            display: block;
+            margin: 8px auto 0;
+            overflow: visible;
+        }
+
+        .article-graph .graph-orbit {
+            fill: none;
+            stroke: #e9e4da;
+            stroke-width: 1.4;
+            stroke-dasharray: 3 8;
+        }
+
+        .article-graph .graph-edge {
+            stroke: #d7d1c5;
+            stroke-width: 1.6;
+            opacity: 1;
+            transition: stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease;
+        }
+
+        .article-graph.has-hover .graph-edge:not(.is-active) {
+            stroke: #d7d1c5;
+            stroke-dasharray: 3 7;
+            opacity: .38;
+        }
+
+        .article-graph .graph-edge.is-active {
+            stroke: #c3512e;
+            stroke-width: 3.5;
+            stroke-dasharray: none;
+            opacity: 1;
+        }
+
+        .article-graph .graph-root-halo {
+            fill: #d8e5dc;
+            stroke: #c6d7cd;
+            stroke-width: 2;
+        }
+
+        .article-graph .graph-root-ring-outer {
+            fill: #315e50;
+            stroke: #315e50;
+            stroke-width: 2;
+        }
+
+        .article-graph .graph-root-ring-inner {
+            fill: #111c19;
+            stroke: #111c19;
+        }
+
+        .article-graph .graph-root-core {
+            fill: #c3512e;
+            stroke: #f3d7c8;
+            stroke-width: 5;
+        }
+
+        .article-graph .graph-node {
+            fill: #fffdfa;
+            stroke: #c5d5cc;
+            stroke-width: 2.5;
+            cursor: pointer;
+            transition: fill 160ms ease, stroke 160ms ease, stroke-width 160ms ease, filter 160ms ease;
+        }
+
+        .article-graph .graph-node-group {
+            cursor: pointer;
+            outline: none;
+        }
+
+        .article-graph .graph-node-group:hover .graph-node,
+        .article-graph .graph-node-group:focus-visible .graph-node,
+        .article-graph .graph-node-group.is-active .graph-node {
+            fill: #f7dfd4;
+            stroke: #c3512e;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 4px rgba(195, 81, 46, .28));
+        }
+
+        .article-graph .graph-node-label,
+        .article-graph .graph-root-label {
+            fill: #766e63;
+            font-family: Inter, Arial, sans-serif;
+            font-size: 14px;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .article-graph .graph-root-label {
+            fill: #625c53;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .article-graph:fullscreen {
+            width: 100%;
+            height: 100%;
+            max-height: 100vh;
+            margin: 0;
+            padding: 35px;
+            box-sizing: border-box;
+            background: #fffdfa;
+        }
+
+        .graph-empty {
+            color: var(--muted);
+            padding: 45px 12px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* Related topics are clickable links to their article overviews. */
+        .overview-topic-item {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            gap: 10px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--line);
+            color: inherit;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 160ms ease, padding 160ms ease;
+        }
+
+        .overview-topic-item:last-child { border-bottom: 0; }
+
+        .overview-topic-item:hover,
+        .overview-topic-item:focus-visible {
+            background: #f7f1e8;
+            padding-left: 8px;
+            padding-right: 8px;
+        }
+
+        .overview-topic-item:hover strong,
+        .overview-topic-item:focus-visible strong {
+            color: var(--green);
+        }
+
+        .overview-topic-number {
+            color: #8b806f;
+            font: 18px Georgia, serif;
+        }
+
+        .overview-topic-item strong {
+            display: block;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .overview-topic-item small {
+            display: block;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-top: 4px;
+            font-size: 11px;
+        }
+
+        .overview-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin: 28px 0;
+        }
+
+        .overview-panel form {
+            display: grid;
+            gap: 10px;
+        }
+
+        .overview-panel label {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .overview-panel select,
+        .overview-panel input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: white;
+            color: var(--text);
+            font: 14px Arial, sans-serif;
+        }
+
+        .overview-panel .overview-button { justify-self: start; }
+
+        .overview-section { margin-top: 42px; }
+
+        .overview-section > h2 { margin-bottom: 17px; }
+
+        .overview-reference-list,
+        .overview-related-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .overview-reference {
+            padding: 15px 17px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: var(--card);
+        }
+
+        .overview-reference a {
+            font-weight: 600;
+            color: var(--green);
+            font-size: 14px;
+        }
+
+        .overview-reference small {
+            display: block;
+            color: var(--muted);
+            margin-top: 5px;
+            font-size: 11px;
+        }
+
+        .overview-related-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .overview-related {
+            padding: 19px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 13px;
+        }
+
+        .overview-related h3 {
+            font: 700 18px/1.4 Georgia, serif;
+            margin: 0 0 9px;
+        }
+
+        .overview-related p {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .overview-related a {
+            display: inline-block;
+            margin-top: 8px;
+            color: var(--green);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 760px) {
+            .overview-main-grid,
+            .overview-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .article-graph { height: 420px; }
+
+            .overview-related-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 520px) {
+            .overview-page {
+                width: calc(100% - 30px);
+                margin-top: 25px;
+            }
+
+            .overview-hero {
+                padding: 28px 22px;
+                min-height: 0;
+            }
+
+            .overview-hero h1 {
+                font-size: clamp(25px, 6vw, 29px);
+            }
+
+            .overview-related-grid { grid-template-columns: 1fr; }
+
+            .overview-map-card,
+            .overview-topics-card,
+            .overview-panel {
+                padding: 19px;
+            }
+
+            .overview-map-head {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .article-graph { height: 360px; }
+
+            .overview-hero-actions {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .overview-hero-actions > *,
+            .overview-hero-actions form,
+            .overview-hero-actions form button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+
+{% include 'partials/_site_header.html' %}
+
+<main class="overview-page">
+
+    <a class="overview-back"
+       href="{{ url_for('search', q=article.query or '') }}">
+        ← Back to explore
+    </a>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="overview-flashes">
+                {% for category, message in messages %}
+                    <p role="status">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="overview-hero">
+
+        <p class="overview-eyebrow">
+            ● {{ article.topic.category if article.topic else 'Explore' }}
+        </p>
+
+        <h1>{{ article.title|replace('**', '') }}</h1>
+
+        <p class="overview-summary">{{ overview }}</p>
+
+        <div class="overview-meta">
+            <span>◷ {{ reading_time }} min read</span>
+            <span>✎ Rabbit Hole Editorial</span>
+
+            {% if article.source %}
+                <span>↗ Source: {{ article.source }}</span>
+            {% endif %}
+
+            <span>{{ reference_count }} references</span>
+        </div>
+
+        <div class="overview-hero-actions">
+
+            <a class="overview-button read"
+               href="{{ url_for('article_page', article_id=article.id) }}">
+                ▣ Read the article
+            </a>
+
+            {% if current_user %}
+
+                <form method="post"
+                      action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+                    <button class="overview-button light" type="submit">
+                        {{ '✓ Saved' if is_saved else '♧ Save' }}
+                    </button>
+                </form>
+
+                <a class="overview-button outline" href="#journey-panel">
+                    ☷ Add to journey
+                </a>
+
+            {% else %}
+
+                <button
+                    class="overview-button light"
+                    type="button"
+                    data-guest-save
+                    data-guest-id="{{ article.id }}"
+                    data-guest-title="{{ article.title }}"
+                    data-guest-url="{{ url_for('article_overview', article_id=article.id) }}">
+                    ♧ Save
+                </button>
+
+                <button
+                    class="overview-button outline"
+                    type="button"
+                    data-guest-journey
+                    data-guest-id="{{ article.id }}"
+                    data-guest-title="{{ article.title }}"
+                    data-guest-url="{{ url_for('article_overview', article_id=article.id) }}">
+                    ☷ Add to journey
+                </button>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <section class="overview-main-grid">
+
+        <div class="overview-map-card">
+
+            <div class="overview-map-head">
+                <div>
+                    <h2>Knowledge connections</h2>
+                    <p>Explore articles connected through shared research sources.</p>
+                </div>
+
+                <button class="graph-expand"
+                        type="button"
+                        id="expand-article-graph">
+                    ⤢ Expand graph
+                </button>
+            </div>
+
+            {% if graph_nodes %}
+                <svg class="article-graph"
+                     id="article-graph"
+                     viewBox="0 0 900 630"
+                     role="img"
+                     aria-label="Interactive article connection graph">
+                </svg>
+            {% else %}
+                <div class="graph-empty">
+                    No verified article connections yet. As Rabbit Hole discovers
+                    other articles that share research sources, they will appear here.
+                </div>
+            {% endif %}
+
+        </div>
+
+        <aside class="overview-topics-card">
+
+            <h2>Related topics</h2>
+
+            <p>
+                {{ graph_nodes|length }}
+                direct connection{{ '' if graph_nodes|length == 1 else 's' }}
+            </p>
+
+            {% for node in graph_nodes %}
+
+                <a class="overview-topic-item"
+                   href="{{ node.url }}"
+                   aria-label="Open article: {{ node.title }}">
+                    <span class="overview-topic-number">
+                        {{ '%02d'|format(loop.index) }}
+                    </span>
+
+                    <span>
+                        <strong>{{ node.title }}</strong>
+                        <small>
+                            Shares at least one research reference with this article.
+                        </small>
+                    </span>
+                </a>
+
+            {% else %}
+
+                <p class="graph-empty">
+                    Related topics will appear when there are verified connections.
+                </p>
+
+            {% endfor %}
+
+        </aside>
+
+    </section>
+
+    <section class="overview-actions">
+
+        <div class="overview-panel">
+
+            <h2>Your library</h2>
+
+            {% if current_user %}
+
+                <form method="post"
+                      action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+
+                    <button class="overview-button" type="submit">
+                        {{ 'Remove from saved articles' if is_saved else '＋ Save article' }}
+                    </button>
+
+                </form>
+
+                <p>
+                    {% if is_saved %}
+                        This article is saved in your library.
+                    {% else %}
+                        Keep this article in your personal reading library.
+                    {% endif %}
+                </p>
+
+            {% else %}
+
+                <a class="overview-button"
+                   href="{{ url_for('auth.register', next=url_for('article_overview', article_id=article.id)) }}">
+                    Create account to save
+                </a>
+
+                <p>
+                    Guests can read the article. Sign in to save it to your library.
+                </p>
+
+            {% endif %}
+
+            <a class="overview-button secondary"
+               style="margin-top:12px"
+               href="{{ url_for('article_page', article_id=article.id) }}">
+                Open full article →
+            </a>
+
+        </div>
+
+        <div class="overview-panel" id="journey-panel">
+
+            <h2>Add to a journey</h2>
+
+            {% if current_user %}
+
+                <form method="post"
+                      action="{{ url_for('add_article_to_journey', article_id=article.id) }}">
+
+                    {% if journeys %}
+
+                        <label for="journey-choice">
+                            Choose an existing journey
+                        </label>
+
+                        <select id="journey-choice" name="journey_id">
+                            <option value="">Choose a journey…</option>
+
+                            {% for journey in journeys %}
+                                <option value="{{ journey.id }}">
+                                    {{ journey.title }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+
+                    {% endif %}
+
+                    <label for="new-journey-title">
+                        Or create a new journey
+                    </label>
+
+                    <input id="new-journey-title"
+                           name="new_journey_title"
+                           maxlength="200"
+                           placeholder="e.g. Understanding quantum physics">
+
+                    <button class="overview-button" type="submit">
+                        Add article to journey
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <a class="overview-button"
+                   href="{{ url_for('auth.register', next=url_for('article_overview', article_id=article.id)) }}">
+                    Register to add to journey
+                </a>
+
+                <p>
+                    Sign in to organise articles into learning journeys.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+    <section class="overview-section">
+
+        <h2>Research references</h2>
+
+        <div class="overview-reference-list">
+
+            {% for reference in article.research_sources %}
+
+                <div class="overview-reference">
+
+                    <a href="{{ reference.source.url }}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        {{ loop.index }}. {{ reference.source.title }}
+                    </a>
+
+                    <small>
+                        {{ reference.source.provider }}
+
+                        {% if reference.source.publication_year %}
+                            · {{ reference.source.publication_year }}
+                        {% endif %}
+                    </small>
+
+                </div>
+
+            {% else %}
+
+                <p>No saved references are available for this article.</p>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <section class="overview-section">
+
+        <h2>Related reading</h2>
+
+        {% if related_articles %}
+
+            <div class="overview-related-grid">
+
+                {% for related in related_articles %}
+
+                    <article class="overview-related">
+
+                        <h3>{{ related.title|replace('**', '') }}</h3>
+
+                        <p>
+                            Shares at least one saved research source with this article.
+                        </p>
+
+                        <a href="{{ url_for('article_overview', article_id=related.id) }}">
+                            View overview →
+                        </a>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p>
+                No related articles have been linked through shared research sources yet.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<script>
+(() => {
+    const svg = document.getElementById("article-graph");
+    if (!svg) return;
+
+    const nodes = {{ graph_nodes|tojson }};
+    const articleTitle = {{ article.title|replace('**', '')|tojson }};
+    const NS = "http://www.w3.org/2000/svg";
+
+    const centerX = 450;
+    const centerY = 315;
+
+    const createSvgElement = (tag, attributes = {}) => {
+        const element = document.createElementNS(NS, tag);
+        Object.entries(attributes).forEach(([key, value]) => {
+            element.setAttribute(key, value);
+        });
+        return element;
+    };
+
+    // Place verified related articles around the central article.
+    // The dotted orbit rings are visual guides, not additional relationships.
+    const count = nodes.length;
+    const radius = count <= 4 ? 205 : count <= 8 ? 235 : 255;
+
+    const positions = nodes.map((node, index) => {
+        const angle = -Math.PI / 2 + (2 * Math.PI * index / count);
+        return {
+            node,
+            x: centerX + Math.cos(angle) * radius,
+            y: centerY + Math.sin(angle) * radius
+        };
+    });
+
+    [125, 205, 285].forEach(orbitRadius => {
+        svg.appendChild(createSvgElement("circle", {
+            cx: centerX,
+            cy: centerY,
+            r: orbitRadius,
+            class: "graph-orbit"
+        }));
+    });
+
+    const edgeElements = [];
+
+    positions.forEach((point, index) => {
+        const edge = createSvgElement("line", {
+            x1: centerX,
+            y1: centerY,
+            x2: point.x,
+            y2: point.y,
+            class: "graph-edge",
+            "data-node-index": index
+        });
+        svg.appendChild(edge);
+        edgeElements.push(edge);
+    });
+
+    // Concentric centre node, matching the visual language of the homepage.
+    const rootGroup = createSvgElement("g", { class: "graph-root-group" });
+
+    [
+        { r: 61, class: "graph-root-halo" },
+        { r: 43, class: "graph-root-ring-outer" },
+        { r: 30, class: "graph-root-ring-inner" },
+        { r: 13, class: "graph-root-core" }
+    ].forEach(item => {
+        rootGroup.appendChild(createSvgElement("circle", {
+            cx: centerX,
+            cy: centerY,
+            r: item.r,
+            class: item.class
+        }));
+    });
+
+    const rootLabel = createSvgElement("text", {
+        x: centerX,
+        y: centerY + 82,
+        class: "graph-root-label"
+    });
+    const shortenedRootTitle = articleTitle.length > 32
+        ? articleTitle.slice(0, 29) + "…"
+        : articleTitle;
+    rootLabel.textContent = shortenedRootTitle;
+    rootGroup.appendChild(rootLabel);
+    svg.appendChild(rootGroup);
+
+    const nodeGroups = [];
+
+    positions.forEach((point, index) => {
+        const group = createSvgElement("a", {
+            href: point.node.url,
+            class: "graph-node-group",
+            tabindex: "0",
+            role: "link",
+            "aria-label": `Open ${point.node.title}`
+        });
+
+        group.appendChild(createSvgElement("circle", {
+            cx: point.x,
+            cy: point.y,
+            r: 16,
+            class: "graph-node"
+        }));
+
+        const label = createSvgElement("text", {
+            x: point.x,
+            y: point.y + 34,
+            class: "graph-node-label"
+        });
+
+        // Keep labels compact and centred beneath each map node.
+        const words = point.node.title.split(/\s+/);
+        const lines = [];
+        let currentLine = "";
+
+        words.forEach(word => {
+            const candidate = currentLine ? currentLine + " " + word : word;
+            if (candidate.length > 19 && currentLine) {
+                lines.push(currentLine);
+                currentLine = word;
+            } else {
+                currentLine = candidate;
+            }
+        });
+        if (currentLine) lines.push(currentLine);
+
+        lines.slice(0, 2).forEach((line, lineIndex) => {
+            const tspan = createSvgElement("tspan", {
+                x: point.x,
+                dy: lineIndex === 0 ? 0 : 17
+            });
+            tspan.textContent = line.length > 21
+                ? line.slice(0, 18) + "…"
+                : line;
+            label.appendChild(tspan);
+        });
+
+        group.appendChild(label);
+
+        const title = createSvgElement("title");
+        title.textContent = point.node.title;
+        group.appendChild(title);
+
+        svg.appendChild(group);
+        nodeGroups.push(group);
+
+        function highlightNode() {
+            svg.classList.add("has-hover");
+            nodeGroups.forEach((otherGroup, otherIndex) => {
+                otherGroup.classList.toggle("is-active", otherIndex === index);
+            });
+            edgeElements.forEach((edge, edgeIndex) => {
+                edge.classList.toggle("is-active", edgeIndex === index);
+            });
+        }
+
+        function clearHighlight() {
+            svg.classList.remove("has-hover");
+            nodeGroups.forEach(otherGroup => {
+                otherGroup.classList.remove("is-active");
+            });
+            edgeElements.forEach(edge => {
+                edge.classList.remove("is-active");
+            });
+        }
+
+        group.addEventListener("mouseenter", highlightNode);
+        group.addEventListener("mouseleave", clearHighlight);
+        group.addEventListener("focus", highlightNode);
+        group.addEventListener("blur", clearHighlight);
+    });
+
+    document.getElementById("expand-article-graph")
+        ?.addEventListener("click", async () => {
+            try {
+                if (!document.fullscreenElement) {
+                    await svg.requestFullscreen();
+                } else {
+                    await document.exitFullscreen();
+                }
+            } catch (error) {
+                console.error("Could not expand the graph:", error);
+            }
+        });
+})();
+</script>
+
+<script src="{{ url_for('static', filename='guest.js') }}"></script>
+</body>
+</html>

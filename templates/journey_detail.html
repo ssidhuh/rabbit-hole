@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ journey.title }} | Rabbit Hole</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+.journey-detail-page{width:min(780px,calc(100% - 40px));margin:28px auto 70px}
+.journey-back{color:var(--muted);font-size:13px}.journey-back:hover{color:var(--green)}
+.journey-kicker{display:flex;align-items:center;gap:9px;margin:28px 0 3px;color:var(--muted);font-size:13px}
+.journey-kicker-dot{width:9px;height:9px;border-radius:50%;background:var(--terracotta)}
+.journey-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.journey-title-row h1{margin:0 0 22px;font:700 clamp(30px,4vw,39px)/1.18 Georgia,serif;letter-spacing:-.8px;overflow-wrap:anywhere}
+.journey-icon-actions{display:flex;gap:8px}
+.journey-icon-btn{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
+.journey-icon-btn:hover{color:var(--green);border-color:#c4d2c8}
+.journey-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.journey-begin,.journey-add-topic{display:inline-flex;align-items:center;gap:8px;padding:11px 17px;border-radius:11px;font-weight:650;cursor:pointer}
+.journey-begin{border:0;background:var(--terracotta);color:white}.journey-begin:hover{background:#a94326}
+.journey-begin:disabled{opacity:.45;cursor:not-allowed}
+.journey-add-topic{border:1px solid var(--line);background:transparent;color:var(--ink)}.journey-add-topic:hover{background:#f0ebe2}
+.journey-step-count{color:var(--muted);font-size:13px}
+.journey-edit-form,.journey-add-form{display:none;gap:8px;margin:0 0 20px}
+.journey-edit-form.is-open,.journey-add-form.is-open{display:flex}
+.journey-edit-form input,.journey-add-form select{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.journey-edit-form button,.journey-add-form button{padding:10px 14px;border:0;border-radius:9px;background:var(--green);color:white;cursor:pointer}
+.journey-add-form{align-items:center;margin:-12px 0 25px}.journey-add-form select{flex:1}
+.journey-steps-heading{margin:0 0 13px;font:600 25px Georgia,serif}
+.journey-timeline{position:relative}.journey-timeline:before{content:"";position:absolute;left:13px;top:27px;bottom:22px;width:2px;background:#e7dfd3}
+.journey-step-wrap{position:relative;padding-left:34px;margin-bottom:12px}
+.journey-step-number{position:absolute;left:0;top:17px;z-index:1;display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#9b783d;border:2px solid var(--paper);color:white;font-size:12px;font-weight:700}
+.journey-step-card{padding:15px 17px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.journey-step-meta{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.journey-category{padding:3px 9px;border-radius:20px;background:#f0e9d9;color:#80642f;font-size:11px}
+.journey-read-time{color:var(--muted);font-size:11px}
+.journey-step-card h3{margin:0 0 4px;font:600 18px/1.35 Georgia,serif}
+.journey-step-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.journey-step-card a{color:inherit}
+.journey-then{margin:5px 0 6px 8px;padding-left:9px;border-left:1px solid var(--line);color:var(--muted);font-size:11px}
+.journey-empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+@media(max-width:560px){.journey-title-row{flex-direction:column-reverse}.journey-add-form.is-open,.journey-edit-form.is-open{align-items:stretch;flex-direction:column}}
+</style></head>
+<body>
+{% include 'partials/_site_header.html' %}
+<main class="journey-detail-page">
+<a class="journey-back" href="{{ url_for('my_journeys') }}">← All journeys</a>
+<div class="journey-kicker"><span class="journey-kicker-dot"></span>Research journey</div>
+<div class="journey-title-row">
+<h1>{{ journey.title }}</h1>
+<div class="journey-icon-actions">
+<button class="journey-icon-btn" type="button" id="edit-journey-toggle" aria-label="Edit journey title" title="Edit journey">✎</button>
+<form method="POST" action="{{ url_for('delete_journey', journey_id=journey.id) }}" onsubmit="return confirm('Delete this journey and all its steps?');"><button class="journey-icon-btn" type="submit" aria-label="Delete journey" title="Delete journey">♧</button></form>
+</div></div>
+<form class="journey-edit-form" id="journey-edit-form" method="POST" action="{{ url_for('edit_journey', journey_id=journey.id) }}">
+<input type="text" name="title" maxlength="200" value="{{ journey.title }}" required aria-label="Journey title"><button type="submit">Save</button>
+</form>
+<div class="journey-actions">
+<form method="POST" action="{{ url_for('begin_journey', journey_id=journey.id) }}"><button class="journey-begin" type="submit" {% if not steps %}disabled{% endif %}>▷ Begin journey</button></form>
+<button class="journey-add-topic" type="button" id="add-topic-toggle">＋ Add topic</button>
+<span class="journey-step-count">{{ steps|length }} {{ 'step' if steps|length == 1 else 'steps' }}</span>
+</div>
+<form class="journey-add-form" id="journey-add-form" method="POST" action="{{ url_for('add_topic_to_journey', journey_id=journey.id) }}">
+<select name="topic_id" required aria-label="Choose a topic"><option value="">Choose a topic to add...</option>
+{% for topic in available_topics %}<option value="{{ topic.id }}">{{ topic.category }} · {{ topic.title }}</option>{% endfor %}
+</select><button type="submit">Add</button>
+</form>
+<h2 class="journey-steps-heading">Journey steps</h2>
+{% if steps %}<div class="journey-timeline">
+{% for step in steps %}
+<div class="journey-step-wrap"><span class="journey-step-number">{{ loop.index }}</span><article class="journey-step-card">
+{% if step.article %}
+{% set item_title=step.article.title %}{% set item_summary=step.article.summary or 'Research article' %}
+{% set item_category=step.article.topic.category if step.article.topic else 'Research' %}
+{% set item_url=url_for('article_page',article_id=step.article.id) %}
+{% elif step.topic %}
+{% set item_title=step.topic.title %}{% set item_summary=step.topic.summary or step.topic.description or 'Explore this topic and its connections.' %}
+{% set item_category=step.topic.category or 'Discovery' %}{% set item_url=url_for('topic_page',slug=step.topic.slug) %}
+{% else %}
+{% set item_title='Unavailable item' %}{% set item_summary='This saved step can no longer be opened.' %}{% set item_category='Unavailable' %}{% set item_url='#' %}
+{% endif %}
+<div class="journey-step-meta"><span class="journey-category">{{ item_category }}</span><span class="journey-read-time">{% if step.article %}Research article{% else %}Topic{% endif %}</span></div>
+<h3><a href="{{ item_url }}">{{ item_title }}</a></h3><p>{{ item_summary }}</p>
+</article></div>
+{% if not loop.last %}<div class="journey-then">then</div>{% endif %}
+{% endfor %}</div>
+{% else %}<div class="journey-empty">This journey is empty. Use “Add topic” to add your first step.</div>{% endif %}
+</main>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+const et=document.getElementById("edit-journey-toggle"),ef=document.getElementById("journey-edit-form");
+const at=document.getElementById("add-topic-toggle"),af=document.getElementById("journey-add-form");
+if(et&&ef)et.addEventListener("click",()=>{ef.classList.toggle("is-open");if(ef.classList.contains("is-open"))ef.querySelector("input").focus();});
+if(at&&af)at.addEventListener("click",()=>{af.classList.toggle("is-open");if(af.classList.contains("is-open"))af.querySelector("select").focus();});
+});
+</script></body></html>

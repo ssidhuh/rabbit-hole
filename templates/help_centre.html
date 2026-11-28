@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="description" content="Find answers about using Rabbit Hole.">
+
+    <title>Help Centre | Rabbit Hole</title>
+    <link rel="canonical" href="{{ seo_base_url }}{{ url_for('help_centre') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="Help Centre | Rabbit Hole">
+    <meta property="og:description" content="Find answers about using Rabbit Hole.">
+    <meta property="og:url" content="{{ seo_base_url }}{{ url_for('help_centre') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark">◎</span>
+        <span>Rabbit<span class="brand-accent">Hole</span></span>
+    </a>
+
+    <div class="header-actions">
+        <a class="sign-in-link" href="{{ url_for('home') }}">
+            Back to Rabbit Hole
+        </a>
+    </div>
+</header>
+
+<main class="help-page">
+
+    <section class="help-hero">
+        <p class="eyebrow">RABBIT HOLE SUPPORT</p>
+
+        <h1>How can we help?</h1>
+
+        <p>
+            Find answers, learn how Rabbit Hole works,
+            and get more from your discoveries.
+        </p>
+    </section>
+
+    <section class="help-content">
+
+        <div class="help-category">
+            <p class="eyebrow">GETTING STARTED</p>
+
+            <article class="help-question" id="getting-started">
+                <details>
+                    <summary>What is Rabbit Hole?</summary>
+                    <p>
+                        Rabbit Hole is a curiosity and research platform.
+                        Search for a topic, explore related ideas through
+                        connections, and read research-based articles.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question">
+                <details>
+                    <summary>How do I get started?</summary>
+                    <p>
+                        Enter a topic in the main search box on the homepage.
+                        You can also select a suggested topic or explore
+                        the interactive topic map.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question">
+                <details>
+                    <summary>Can I use Rabbit Hole as a guest?</summary>
+                    <p>
+                        Guests can explore topics and read available articles.
+                        Creating an account gives you access to personal
+                        features such as saving articles and organising
+                        discoveries.
+                    </p>
+                </details>
+            </article>
+        </div>
+
+        <div class="help-category">
+            <p class="eyebrow">EXPLORING AND READING</p>
+
+            <article class="help-question">
+                <details>
+                    <summary>How does the topic map work?</summary>
+                    <p>
+                        The topic map displays ideas connected to a selected
+                        subject. Select a topic node to explore that topic
+                        and its related connections.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question">
+                <details>
+                    <summary>Where does the research come from?</summary>
+                    <p>
+                        Rabbit Hole uses research providers and reference
+                        sources to discover relevant material. Available
+                        source information is displayed with the research.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question">
+                <details>
+                    <summary>How do I read an article?</summary>
+                    <p>
+                        Select a research result or topic article to open
+                        its article page and read the available content
+                        and references.
+                    </p>
+                </details>
+            </article>
+        </div>
+
+        <div class="help-category">
+            <p class="eyebrow">YOUR PERSONAL LIBRARY</p>
+
+            <article class="help-question" id="saving-articles">
+                <details>
+                    <summary>How do I save an article?</summary>
+                    <p>
+                        Sign in, open an article, and use the Save option
+                        to add it to your personal library.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question" id="journeys">
+                <details>
+                    <summary>What are journeys?</summary>
+                    <p>
+                        Journeys let you organise articles into a sequence
+                        of discoveries. You can create a journey and add
+                        articles to it while exploring.
+                    </p>
+                </details>
+            </article>
+
+            <article class="help-question" id="annotations">
+                <details>
+                    <summary>Can I highlight or annotate articles?</summary>
+                    <p>
+                        When signed in, you can use the available annotation
+                        tools on an article to save highlights and notes.
+                    </p>
+                </details>
+            </article>
+        </div>
+
+    </section>
+
+    <section class="help-contact">
+        <h2>Keep exploring.</h2>
+
+        <p>
+            Return to the homepage and follow your curiosity.
+        </p>
+
+        <a href="{{ url_for('home') }}">
+            Back to Rabbit Hole →
+        </a>
+    </section>
+
+</main>
+
+</body>
+</html>

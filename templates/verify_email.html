@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4ee">
+  <title>Email verified | Rabbit Hole</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 24px 16px; display: grid; place-items: center; background: #f7f4ee; color: #282722; font-family: Arial, sans-serif; }
+    main { width: 100%; max-width: 470px; padding: clamp(24px, 6vw, 40px); border: 1px solid #e7dfd3; border-radius: 18px; background: #fffdfa; box-shadow: 0 16px 40px rgba(44,37,24,.06); text-align: center; }
+    .brand { margin: 0 0 26px; font: bold 20px Georgia,serif; }
+    .brand span { color: #c3512e; }
+    .mark { width: 54px; height: 54px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%; background: #e3eee6; color: #29483e; font-size: 27px; }
+    h1 { margin: 0 0 10px; font: 600 clamp(24px,6vw,30px) Georgia,serif; }
+    p { color: #81796d; font-size: 14px; line-height: 1.7; }
+    a { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; width: 100%; margin-top: 18px; padding: 12px 18px; border-radius: 9px; background: #29483e; color: #fffdfa; text-decoration: none; font-size: 14px; font-weight: 600; }
+    @media (max-width: 360px) { main { padding: 22px 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Rabbit<span>Hole</span></div>
+    <div class="mark" aria-hidden="true">✓</div>
+    <h1>Your email is verified</h1>
+    <p>Thanks, {{ username }}. Your Rabbit Hole account is ready. You can now log in and continue exploring.</p>
+    <a href="{{ url_for('auth.login') }}">Continue to log in</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,676 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard | Rabbit Hole</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .dashboard-page {
+            width: min(1316px, calc(100% - 48px));
+            margin: 38px auto 70px;
+        }
+
+        .dashboard-page h1,
+        .dashboard-page h2,
+        .dashboard-page h3 {
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        /* Welcome */
+        .dashboard-welcome {
+            margin-bottom: 38px;
+        }
+
+        .welcome-label {
+            color: var(--muted);
+            margin: 0 0 5px;
+            font-size: 14px;
+        }
+
+        .dashboard-welcome h1 {
+            font-size: clamp(36px, 4vw, 50px);
+            line-height: 1.12;
+            letter-spacing: -1.5px;
+            margin: 0 0 8px;
+        }
+
+        .dashboard-welcome > p:last-child {
+            color: var(--muted);
+            font-size: 16px;
+            margin: 0;
+        }
+
+        /* Statistics */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 43px;
+        }
+
+        .dashboard-stat {
+            position: relative;
+            min-height: 160px;
+            padding: 22px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: var(--card);
+        }
+
+        .stat-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            background: #f3ede4;
+            color: var(--terracotta);
+            font-size: 21px;
+            margin-bottom: 13px;
+        }
+
+        .stat-trend {
+            position: absolute;
+            right: 20px;
+            top: 22px;
+            color: #bdb5a9;
+            font-size: 17px;
+        }
+
+        .dashboard-stat strong {
+            display: block;
+            font-family: Georgia, serif;
+            font-size: 32px;
+            line-height: 1.1;
+            margin-bottom: 4px;
+        }
+
+        .dashboard-stat > span:last-child {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* Main layout */
+        .dashboard-content {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(300px, .96fr);
+            gap: 34px;
+            align-items: start;
+        }
+
+        .dashboard-column {
+            min-width: 0;
+        }
+
+        .dashboard-section {
+            margin-bottom: 34px;
+            min-width: 0;
+        }
+
+        .dashboard-section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 17px;
+        }
+
+        .dashboard-section-heading h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 25px;
+            margin: 0;
+        }
+
+        .section-icon {
+            color: var(--terracotta);
+            font-family: Arial, sans-serif;
+            font-size: 22px;
+        }
+
+        .section-view-all {
+            color: var(--ink);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .section-view-all:hover {
+            color: var(--terracotta);
+        }
+
+        /* Recently visited cards */
+        .dashboard-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 14px 16px;
+            margin-bottom: 9px;
+            min-height: 78px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+            transition: border-color .2s, transform .2s;
+        }
+
+        .dashboard-item:hover {
+            border-color: #d7b99f;
+            transform: translateY(-1px);
+        }
+
+        .dashboard-item-number {
+            flex: 0 0 26px;
+            color: #8c8173;
+            font-family: Georgia, serif;
+            font-size: 20px;
+        }
+
+        .dashboard-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dashboard-item-content a {
+            display: block;
+            color: var(--ink);
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+
+        .dashboard-item-content a:hover {
+            color: var(--terracotta);
+        }
+
+        .dashboard-item-content p {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .dashboard-item-arrow {
+            color: #8e8579;
+            font-size: 19px;
+        }
+
+        .dashboard-category {
+            display: inline-flex;
+            width: fit-content;
+            margin-bottom: 3px;
+            padding: 2px 9px;
+            border-radius: 20px;
+            background: #f3e5d5;
+            color: #a75d25;
+            font-size: 11px;
+        }
+
+        /* Journey and saved cards */
+        .dashboard-side-item {
+            display: block;
+            padding: 15px 16px;
+            margin-bottom: 9px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+            transition: border-color .2s;
+        }
+
+        .dashboard-side-item:hover {
+            border-color: #d7b99f;
+        }
+
+        .dashboard-side-item a {
+            display: block;
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .dashboard-side-item a:hover {
+            color: var(--terracotta);
+        }
+
+        .dashboard-side-item p {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .dashboard-empty {
+            padding: 19px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: var(--card);
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* Bottom call to action */
+        .dashboard-bottom-cta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+            margin-top: 35px;
+            padding: 27px 34px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: var(--card);
+        }
+
+        .dashboard-bottom-cta h3 {
+            margin: 0;
+            font-size: 21px;
+        }
+
+        .dashboard-bottom-cta p {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .dashboard-bottom-cta a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px;
+            border-radius: 11px;
+            background: #302820;
+            color: white;
+            white-space: nowrap;
+            font-size: 14px;
+        }
+
+        .dashboard-bottom-cta a:hover {
+            background: var(--terracotta);
+        }
+
+        .dashboard-note {
+            margin-top: 22px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-content {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .dashboard-stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dashboard-page {
+                width: calc(100% - 30px);
+                margin-top: 27px;
+            }
+
+            .dashboard-stat {
+                min-height: 140px;
+                padding: 17px;
+            }
+
+            .dashboard-bottom-cta {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 23px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .dashboard-stats {
+                gap: 9px;
+            }
+
+            .dashboard-stat strong {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body {% if is_guest %}data-guest-mode="true"{% endif %}>
+
+{% set active_page = 'dashboard' %}
+{% include 'partials/_header.html' %}
+
+<main class="dashboard-page">
+
+    {% if is_guest %}
+
+        <!-- GUEST WELCOME -->
+        <section class="dashboard-welcome">
+            <p class="welcome-label">Welcome</p>
+            <h1>Hello, <span id="guest-name">Guest</span>.</h1>
+            <p>Pick up where you left off, or fall down a new rabbit hole.</p>
+        </section>
+
+        <!-- GUEST STATISTICS -->
+        <section class="dashboard-stats">
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">◷</div>
+                <span class="stat-trend">↗</span>
+                <strong id="guest-history-count">0</strong>
+                <span>Topics explored</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">⌘</div>
+                <span class="stat-trend">↗</span>
+                <strong id="guest-journey-count">0</strong>
+                <span>Journeys created</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">♧</div>
+                <span class="stat-trend">↗</span>
+                <strong id="guest-saved-count">0</strong>
+                <span>Saved items</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">✎</div>
+                <span class="stat-trend">↗</span>
+                <strong id="guest-annotation-count">0</strong>
+                <span>Annotations</span>
+            </div>
+
+        </section>
+
+        <!-- GUEST MAIN CONTENT -->
+        <div class="dashboard-content">
+
+            <div class="dashboard-column">
+
+                <section class="dashboard-section">
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">◷</span>
+                            Recently visited
+                        </h2>
+                        <a class="section-view-all"
+                           href="{{ url_for('explore') }}">
+                            View all
+                        </a>
+                    </div>
+
+                    <div id="guest-history-list"></div>
+                </section>
+
+            </div>
+
+            <div class="dashboard-column">
+
+                <section class="dashboard-section">
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">⌘</span>
+                            Journeys
+                        </h2>
+                        <a class="section-view-all"
+                           href="{{ url_for('explore') }}">
+                            All
+                        </a>
+                    </div>
+
+                    <div id="guest-journey-list"></div>
+                </section>
+
+                <section class="dashboard-section">
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">♧</span>
+                            Saved
+                        </h2>
+                        <a class="section-view-all"
+                           href="{{ url_for('explore') }}">
+                            All
+                        </a>
+                    </div>
+
+                    <div id="guest-saved-list"></div>
+                </section>
+
+            </div>
+
+        </div>
+
+        <!-- GUEST BOTTOM CTA -->
+        <section class="dashboard-bottom-cta">
+            <div>
+                <h3>Ready for a new rabbit hole?</h3>
+                <p>Search anything, or browse the archive.</p>
+            </div>
+
+            <a href="{{ url_for('explore') }}">
+                Start exploring
+            </a>
+        </section>
+
+        <p class="dashboard-note">
+            Guest data is stored locally in this browser.
+            Creating an account does not currently transfer guest data.
+        </p>
+
+        <script src="{{ url_for('static', filename='guest.js') }}"></script>
+
+    {% else %}
+
+        <!-- REGISTERED USER WELCOME -->
+        <section class="dashboard-welcome">
+            <p class="welcome-label">Welcome back</p>
+            <h1>Hello, {{ account_user.username }}.</h1>
+            <p>Pick up where you left off, or fall down a new rabbit hole.</p>
+        </section>
+
+        <!-- REGISTERED USER STATISTICS -->
+        <section class="dashboard-stats">
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">◷</div>
+                <span class="stat-trend">↗</span>
+                <strong>{{ recent_topics|length }}</strong>
+                <span>Topics explored</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">⌘</div>
+                <span class="stat-trend">↗</span>
+                <strong>{{ journeys|length }}</strong>
+                <span>Journeys created</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">♧</div>
+                <span class="stat-trend">↗</span>
+                <strong>{{ saved_articles|length }}</strong>
+                <span>Saved items</span>
+            </div>
+
+            <div class="dashboard-stat">
+                <div class="stat-icon">✎</div>
+                <span class="stat-trend">↗</span>
+                <strong>{{ annotations|length }}</strong>
+                <span>Annotations</span>
+            </div>
+
+        </section>
+
+        <!-- REGISTERED USER CONTENT -->
+        <div class="dashboard-content">
+
+            <!-- RECENTLY VISITED -->
+            <div class="dashboard-column">
+
+                <section class="dashboard-section">
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">◷</span>
+                            Recently visited
+                        </h2>
+                        <a class="section-view-all"
+                           href="{{ url_for('explore') }}">
+                            View all
+                        </a>
+                    </div>
+
+                    {% for visit in recent_topics %}
+                        <div class="dashboard-item">
+
+                            <span class="dashboard-item-number">
+                                {{ '%02d'|format(loop.index) }}
+                            </span>
+
+                            <div class="dashboard-item-content">
+
+                                <span class="dashboard-category">
+                                    {{ visit.topic.category or 'Discovery' }}
+                                </span>
+
+                                <a href="{{ url_for(
+                                    'topic_page',
+                                    slug=visit.topic.slug
+                                ) }}">
+                                    {{ visit.topic.title }}
+                                </a>
+
+                                <p>
+                                    {{ visit.visited_at.strftime('%d %b %Y') }}
+                                </p>
+
+                            </div>
+
+                            <span class="dashboard-item-arrow">→</span>
+
+                        </div>
+
+                    {% else %}
+                        <p class="dashboard-empty">
+                            Your recently visited topics will appear here.
+                            Start exploring to build your history.
+                        </p>
+                    {% endfor %}
+
+                </section>
+
+            </div>
+
+            <!-- JOURNEYS AND SAVED -->
+            <div class="dashboard-column">
+
+                <!-- JOURNEYS -->
+                <section class="dashboard-section">
+
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">⌘</span>
+                            Journeys
+                        </h2>
+
+                        <a class="section-view-all"
+                           href="{{ url_for('home') }}#journeys">
+                            All
+                        </a>
+                    </div>
+
+                    {% for journey in journeys %}
+
+                        <div class="dashboard-side-item">
+
+                            <a href="{{ url_for('home') }}#journeys">
+                                {{ journey.title }}
+                            </a>
+
+                            <p>
+                                {{ journey.steps|length }}
+                                {{ 'topic' if journey.steps|length == 1 else 'topics' }}
+                            </p>
+
+                        </div>
+
+                    {% else %}
+                        <p class="dashboard-empty">
+                            Your journeys will appear here when you create one.
+                        </p>
+                    {% endfor %}
+
+                </section>
+
+                <!-- SAVED ARTICLES -->
+                <section class="dashboard-section">
+
+                    <div class="dashboard-section-heading">
+                        <h2>
+                            <span class="section-icon">♧</span>
+                            Saved
+                        </h2>
+
+                        <a class="section-view-all"
+                           href="{{ url_for('home') }}#library">
+                            All
+                        </a>
+                    </div>
+
+                    {% for saved in saved_articles %}
+
+                        <div class="dashboard-side-item">
+
+                            <a href="{{ url_for(
+                                'article_overview',
+                                article_id=saved.article.id
+                            ) }}">
+                                {{ saved.article.title|replace('**', '') }}
+                            </a>
+
+                            <p>Saved research</p>
+
+                        </div>
+
+                    {% else %}
+                        <p class="dashboard-empty">
+                            Your saved research will appear here when you save an article.
+                        </p>
+                    {% endfor %}
+
+                </section>
+
+            </div>
+
+        </div>
+
+        <!-- BOTTOM CALL TO ACTION -->
+        <section class="dashboard-bottom-cta">
+
+            <div>
+                <h3>Ready for a new rabbit hole?</h3>
+                <p>Search anything, or browse the archive.</p>
+            </div>
+
+            <a href="{{ url_for('explore') }}">
+                Start exploring
+            </a>
+
+        </section>
+
+        <p class="dashboard-note">
+            Your dashboard information is connected to your Rabbit Hole account
+            and stored in the database.
+        </p>
+
+    {% endif %}
+
+</main>
+
+</body>
+</html>

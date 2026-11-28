@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% set seo_title = topic.title|striptags|trim %}
+    {% set seo_description = (topic.description or topic.summary or seo_title)|striptags|trim|truncate(160, True, '…') %}
+    {% set canonical_url = seo_base_url ~ url_for('topic_page', slug=database_topic.slug) %}
+    <meta name="description" content="{{ seo_description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rabbit Hole">
+    <meta property="og:title" content="{{ seo_title }} | Rabbit Hole">
+    <meta property="og:description" content="{{ seo_description }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ seo_title }} | Rabbit Hole">
+    <meta name="twitter:description" content="{{ seo_description }}">
+    <title>{{ seo_title }} | Rabbit Hole</title>
+    <script type="application/ld+json">
+    {{ {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": seo_title,
+        "description": seo_description,
+        "url": canonical_url,
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "Rabbit Hole",
+            "url": seo_base_url ~ url_for('home')
+        },
+        "about": {
+            "@type": "Thing",
+            "name": seo_title,
+            "description": seo_description
+        }
+    }|tojson }}
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include 'partials/_site_header.html' %}
+
+{# Shared site header #}
+
+
+<main class="topic-page page-width">
+    <div class="breadcrumbs">
+        <a href="{{ url_for('home') }}">Explore</a>
+        <span>›</span>
+        <span>{{ topic.category }}</span>
+        <span>›</span>
+        <strong>{{ topic.title }}</strong>
+    </div>
+
+    <div class="path-strip">
+        <span>YOUR PATH</span>
+        <strong>{{ topic.title }}</strong>
+        <a href="{{ url_for('home') }}">← Back to the map</a>
+    </div>
+
+    <section class="topic-intro">
+        <div>
+            <span class="category-pill">{{ topic.category }}</span>
+            <h1>{{ topic.title }}</h1>
+            <p class="topic-description">{{ topic.summary }}</p>
+            <div class="topic-meta">
+                <span>◷ {{ topic.read_time }} min read</span>
+                <span>◇ {{ connected_topics|length }} connected topics</span>
+                <span>• Sample content · attributed</span>
+            </div>
+        </div>
+        <div class="topic-actions">
+            {% if article %}
+                <a class="primary-button"
+                   href="{{ url_for('article_page', article_id=article.id) }}">
+                    Read the article →
+                </a>
+
+                {% if current_user %}
+                    <form method="post"
+                          action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+                        <button class="secondary-button" type="submit">
+                            {{ '✓ Saved' if is_saved else '♧ Save' }}
+                        </button>
+                    </form>
+
+                    <a class="secondary-button"
+                       href="{{ url_for('article_overview', article_id=article.id) }}#journey-panel">
+                        ☷ Add to journey
+                    </a>
+                {% else %}
+                    <a class="secondary-button"
+                       href="{{ url_for('auth.register', next=url_for('article_overview', article_id=article.id)) }}">
+                        ♧ Sign in to save
+                    </a>
+                    <a class="secondary-button"
+                       href="{{ url_for('auth.register', next=url_for('article_overview', article_id=article.id)) }}">
+                        ☷ Add to journey
+                    </a>
+                {% endif %}
+            {% else %}
+                <span class="primary-button" aria-disabled="true">Article coming soon</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="topic-layout">
+        <div class="connection-panel">
+            <div class="panel-heading">
+                <div><h2>The connection map</h2><p>Select any node to explore it. Every connection is also listed on the right.</p></div>
+                <button class="secondary-button" type="button" id="expand-map">⛶ Expand</button>
+            </div>
+
+            <div class="topic-map" id="topic-map">
+                <svg viewBox="0 0 420 340" role="img" aria-label="Connected topics for {{ topic.title }}">
+                    {% for item in connected_topics %}
+                        <line x1="210" y1="160"
+                              x2="{{ 210 + (loop.index0 % 4 - 1.5) * 90 }}"
+                              y2="{{ 160 + (loop.index0 // 4 - 1) * 85 }}"
+                              class="map-edge"/>
+                    {% endfor %}
+
+                    <circle cx="210" cy="160" r="35" class="topic-root-halo"/>
+                    <circle cx="210" cy="160" r="23" class="topic-root"/>
+                    <text x="210" y="200" class="topic-root-label">{{ topic.title }}</text>
+
+                    {% for item in connected_topics %}
+                        {% set x = 210 + (loop.index0 % 4 - 1.5) * 90 %}
+                        {% set y = 160 + (loop.index0 // 4 - 1) * 85 %}
+                        <g class="topic-map-node" tabindex="0" role="button"
+                           aria-label="Explore {{ item.title }}"
+                           data-url="{{ url_for('topic_page', slug=item.slug) if item.slug else url_for('search', q=item.title) }}">
+                            <circle cx="{{ x }}" cy="{{ y }}" r="10"/>
+                            <text x="{{ x }}" y="{{ y + 24 }}">{{ item.title }}</text>
+                        </g>
+                    {% endfor %}
+                </svg>
+            </div>
+
+            <div class="map-legend">
+                <span><i class="legend-dot technology-dot"></i> Technology</span>
+                <span><i class="legend-dot history-dot"></i> History</span>
+                <span><i class="legend-dot science-dot"></i> Science</span>
+            </div>
+
+            <p class="map-reading"><strong>Reading the map:</strong> the filled node is the current topic. Select a connected node to continue exploring.</p>
+        </div>
+
+        <aside class="related-panel">
+            <div class="section-heading"><h2>RELATED TOPICS</h2><span>{{ connected_topics|length }} connected</span></div>
+            <div class="related-list">
+                {% for item in connected_topics %}
+                    <a class="related-item" href="{{ url_for('topic_page', slug=item.slug) if item.slug else url_for('search', q=item.title) }}">
+                        <span class="related-dot"></span>
+                        <div><h3>{{ item.title }}</h3><p>{{ item.summary }}</p></div>
+                        <span class="related-arrow">→</span>
+                    </a>
+                {% endfor %}
+            </div>
+
+            <section class="source-card">
+                <p class="eyebrow">SOURCE</p>
+                <strong>{{ topic.source }}</strong>
+                <p>The Rabbit Hole article is prototype content. We will connect a real topic API and show appropriate source attribution before the final submission.</p>
+            </section>
+        </aside>
+    </section>
+
+    <section class="article-preview" id="article-preview">
+        <div class="article-art"><span>◎</span></div>
+        <div>
+            <p class="eyebrow">THE ARTICLE</p>
+            <h2>{{ topic.title }}</h2>
+            <p>{{ topic.description }} This overview is sample text for the prototype; the full reader and persistent annotations will be implemented in a later step.</p>
+            {% if article %}
+                <a class="secondary-button" href="{{ url_for('article_page', article_id=article.id) }}">Continue reading →</a>
+            {% else %}
+                <span class="secondary-button" aria-disabled="true">Article coming soon</span>
+            {% endif %}
+            <p class="muted-note">Highlight passages and add notes in the reader.</p>
+        </div>
+    </section>
+
+    <section class="wander-section">
+        <div class="section-heading"><h2>WANDER FURTHER</h2><a href="{{ url_for('search', q=topic.category) }}">ALL TOPICS</a></div>
+        <div class="wander-grid">
+            {% for item in connected_topics[:3] %}
+                <a class="wander-card" href="{{ url_for('topic_page', slug=item.slug) if item.slug else url_for('search', q=item.title) }}">
+                    <div class="wander-art"><span>◎</span></div>
+                    <div><span class="category-pill">{{ item.category }}</span><h3>{{ item.title }}</h3><p>{{ item.summary }}</p></div>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="footer-main page-width">
+        <div class="footer-brand">
+            <a class="brand" href="{{ url_for('home') }}">◎ Rabbit<span class="brand-accent">Hole</span></a>
+            <p>A curiosity engine for following the connections between ideas.</p>
+        </div>
+        <div class="footer-links">
+            <div><h3>EXPLORE</h3><a href="{{ url_for('home') }}">Search topics</a><a href="{{ url_for('topic_page', slug='black-holes') }}">Black holes</a></div>
+            <div><h3>RESEARCH</h3><a href="{{ url_for('home') }}#library">My Library</a><a href="{{ url_for('home') }}#journeys">My Journeys</a></div>
+        </div>
+    </div>
+</footer>
+
+<script>
+    document.querySelectorAll(".topic-map-node").forEach(node => {
+        function openTopic() { window.location.href = node.dataset.url; }
+        node.addEventListener("click", openTopic);
+        node.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openTopic();
+            }
+        });
+    });
+
+    document.getElementById("expand-map").addEventListener("click", () => {
+        document.getElementById("topic-map").classList.toggle("map-expanded");
+    });
+
+</script>
+</body>
+</html>
