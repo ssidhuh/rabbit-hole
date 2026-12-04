@@ -49,14 +49,26 @@ if not app.secret_key:
     raise RuntimeError("FLASK_SECRET_KEY is missing from .env")
 
 
-database_url = URL.create(
-    drivername="postgresql+psycopg",
-    username=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", "5432")),
-    database=os.getenv("DB_NAME", "rabbit_hole")
-)
+database_url = os.getenv("DATABASE_URL")
+
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace(
+            "postgres://", "postgresql+psycopg://", 1
+        )
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+else:
+    database_url = URL.create(
+        drivername="postgresql+psycopg",
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", "5432")),
+        database=os.getenv("DB_NAME", "rabbit_hole")
+    )
 
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -64,6 +76,9 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db.init_app(app)
 bcrypt.init_app(app)
 oauth.init_app(app)
+
+
+
 
 oauth.register(
     name="google",
@@ -488,7 +503,11 @@ def inject_shared_template_values():
                     "explore", "search", "topic_page",
                     "article_overview", "article_page"
                 }
-                    else "home"
+                    else (
+                         "dashboard"
+                         if request.endpoint == "dashboard"
+                        else "home"
+                    )
                 )
             )
         )

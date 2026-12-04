@@ -10,7 +10,10 @@
            {% if active_nav == 'explore' %}class="active" aria-current="page"{% endif %}>
             Explore
         </a>
-        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('dashboard') }}"
+            {% if active_nav == 'dashboard' %}class="active" aria-current="page"{% endif %}>
+            Dashboard
+        </a>
         <a href="{{ url_for('my_library') }}"
            {% if active_nav == 'library' %}class="active" aria-current="page"{% endif %}>
             My Library
