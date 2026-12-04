@@ -73,9 +73,16 @@ else:
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+
 db.init_app(app)
+
+# Create missing database tables
+with app.app_context():
+    db.create_all()
+
 bcrypt.init_app(app)
 oauth.init_app(app)
+
 
 
 
