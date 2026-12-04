@@ -75,7 +75,7 @@
             {% if article %}
                 <a class="primary-button"
                    href="{{ url_for('article_page', article_id=article.id) }}">
-                    Read the article →
+                    Open Article →
                 </a>
 
                 {% if current_user %}
@@ -105,7 +105,7 @@
                     <input type="hidden" name="query" value="{{ topic.title }}">
                     <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
                     <button class="primary-button" type="submit">
-                        Generate article →
+                        Open Article →
                     </button>
                 </form>
            {% endif %}
@@ -181,13 +181,13 @@
             <h2>{{ topic.title }}</h2>
             <p>{{ topic.description }} This overview is sample text for the prototype; the full reader and persistent annotations will be implemented in a later step.</p>
             {% if article %}
-                <a class="secondary-button" href="{{ url_for('article_page', article_id=article.id) }}">Continue reading →</a>
+                <a class="secondary-button" href="{{ url_for('article_page', article_id=article.id) }}">Open Article →</a>
             {% else %}
                 <form method="post" action="{{ url_for('generate_article_route') }}">
                     <input type="hidden" name="query" value="{{ topic.title }}">
                     <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
                     <button class="secondary-button" type="submit">
-                        Generate article →
+                        Open Article →
                     </button>
                  </form>
            {% endif %}
