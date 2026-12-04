@@ -1886,11 +1886,11 @@ def generate_article_route():
 
         return redirect(url_for("search", q=query))
 
-    article = result["article"]
+        article = result["article"]
 
     return redirect(
         url_for(
-            "article_overview",
+            "article_page",
             article_id=article.id
         )
     )
