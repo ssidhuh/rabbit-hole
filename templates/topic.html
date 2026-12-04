@@ -101,8 +101,14 @@
                     </a>
                 {% endif %}
             {% else %}
-                <span class="primary-button" aria-disabled="true">Article coming soon</span>
-            {% endif %}
+                <form method="post" action="{{ url_for('generate_article_route') }}">
+                    <input type="hidden" name="query" value="{{ topic.title }}">
+                    <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
+                    <button class="primary-button" type="submit">
+                        Generate article →
+                    </button>
+                </form>
+           {% endif %}
         </div>
     </section>
 
@@ -177,8 +183,14 @@
             {% if article %}
                 <a class="secondary-button" href="{{ url_for('article_page', article_id=article.id) }}">Continue reading →</a>
             {% else %}
-                <span class="secondary-button" aria-disabled="true">Article coming soon</span>
-            {% endif %}
+                <form method="post" action="{{ url_for('generate_article_route') }}">
+                    <input type="hidden" name="query" value="{{ topic.title }}">
+                    <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
+                    <button class="secondary-button" type="submit">
+                        Generate article →
+                    </button>
+                 </form>
+           {% endif %}
             <p class="muted-note">Highlight passages and add notes in the reader.</p>
         </div>
     </section>
