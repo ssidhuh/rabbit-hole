@@ -1843,8 +1843,10 @@ def article_page(article_id):
     "/generate-article",
     methods=["POST"]
 )
-def generate_article_route():
 
+
+@app.route("/generate-article", methods=["POST"])
+def generate_article_route():
     query = request.form.get("query", "").strip()
     topic_id_value = request.form.get("topic_id", "").strip()
 
@@ -1853,6 +1855,7 @@ def generate_article_route():
         return redirect(url_for("explore"))
 
     topic_id = None
+    database_topic = None
 
     if topic_id_value:
         try:
@@ -1867,33 +1870,27 @@ def generate_article_route():
             flash("That topic could not be found.", "error")
             return redirect(url_for("explore"))
 
-        # Use the database topic's canonical title.
         query = database_topic.title
 
     result = create_article(query, topic_id=topic_id)
 
-    if not result["success"]:
-
+    if not result.get("success"):
         error_text = result.get("error") or "We couldn't generate the article."
-        if "timed out" in error_text.lower() or "timeout" in error_text.lower():
-            error_text = "Article generation took too long. Please try again; your search results are still available."
+        research_errors = result.get("research_errors", [])
+
+        app.logger.error("ARTICLE GENERATION FAILED: %s", error_text)
+        app.logger.error("RESEARCH PROVIDER ERRORS: %s", research_errors)
+
         flash(error_text, "error")
 
-        if topic_id:
-            return redirect(
-                url_for("topic_page", slug=database_topic.slug)
-            )
+        if topic_id and database_topic:
+            return redirect(url_for("topic_page", slug=database_topic.slug))
 
         return redirect(url_for("search", q=query))
 
-        article = result["article"]
+    article = result["article"]
+    return redirect(url_for("article_page", article_id=article.id))
 
-    return redirect(
-        url_for(
-            "article_page",
-            article_id=article.id
-        )
-    )
 # --------------------------------------------------
 # SAMPLE TOPIC PAGE
 # --------------------------------------------------
