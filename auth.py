@@ -14,7 +14,10 @@ import requests
 from html import escape
 
 from extensions import db, bcrypt, oauth
-from models import User
+from models import (
+    User, Journey, JourneyStep, Annotation, SavedArticle,
+    TopicVisit, ArticleVisit, SearchHistory
+)
 
 auth = Blueprint("auth", __name__)
 
@@ -741,3 +744,57 @@ def reset_password(token):
                 return redirect(url_for("auth.login"))
 
     return render_template("reset_password.html", token=token, username=user.username)
+
+
+# --------------------------------------------------
+# DELETE ACCOUNT
+# --------------------------------------------------
+
+@auth.route("/account/delete", methods=["POST"])
+def delete_account():
+    """Permanently delete the signed-in user and everything that belongs to
+    them. Topics and generated articles are shared content, so they stay."""
+    user_id = session.get("user_id")
+    if not user_id:
+        flash("Please sign in first.", "info")
+        return redirect(url_for("auth.login"))
+
+    user = db.session.get(User, user_id)
+    if user is None:
+        session.clear()
+        return redirect(url_for("home"))
+
+    if request.form.get("confirm_delete") != "yes":
+        flash("Account was not deleted.", "info")
+        return redirect(url_for("profile_settings"))
+
+    try:
+        # db.session.query() is used instead of Model.query because Article
+        # and SearchHistory have their own column called "query".
+        journey_ids = [
+            journey_id for (journey_id,) in
+            db.session.query(Journey.id).filter_by(user_id=user.id).all()
+        ]
+        if journey_ids:
+            db.session.query(JourneyStep).filter(
+                JourneyStep.journey_id.in_(journey_ids)
+            ).delete(synchronize_session=False)
+
+        # Child rows first, then the user, so no foreign key blocks the delete.
+        for model in (Journey, Annotation, SavedArticle,
+                      TopicVisit, ArticleVisit, SearchHistory):
+            db.session.query(model).filter_by(user_id=user.id).delete(
+                synchronize_session=False
+            )
+
+        db.session.delete(user)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not delete account %s", user_id)
+        flash("Your account could not be deleted. Please try again.", "error")
+        return redirect(url_for("profile_settings"))
+
+    session.clear()
+    flash("Your account and all your saved data have been permanently deleted.", "success")
+    return redirect(url_for("home"))
