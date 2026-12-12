@@ -1,4 +1,3 @@
-
 from auth import auth
 import os
 import json
@@ -7,8 +6,11 @@ import random
 import ssl
 import certifi
 
-from sqlalchemy import URL
-from datetime import date, datetime
+import hmac
+import secrets
+
+from sqlalchemy import URL, text
+from datetime import date, datetime, timedelta
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
@@ -22,7 +24,7 @@ from dotenv import load_dotenv
 from models import (
     User, Topic, TopicVisit, SearchHistory, Article, SavedArticle,
     Annotation, Journey, JourneyStep, ArticleSource,
-    TopicConnection
+    TopicConnection, ArticleVisit
 )
 
 from extensions import db, bcrypt, oauth
@@ -47,6 +49,30 @@ app.config["SEO_BASE_URL"] = os.getenv("APP_BASE_URL", "").strip().rstrip("/")
 
 if not app.secret_key:
     raise RuntimeError("FLASK_SECRET_KEY is missing from .env")
+
+
+# --------------------------------------------------
+# SESSION AND PASSWORD SECURITY SETTINGS
+# --------------------------------------------------
+
+# Render serves the app over HTTPS, so the session cookie is only sent over
+# HTTPS there. Render sets the RENDER variable automatically. Locally
+# (http://127.0.0.1) the flag must stay off, otherwise the browser drops the
+# session cookie and login, sign-up and all forms stop working.
+_running_on_https = bool(os.getenv("RENDER"))
+
+app.config.update(
+    # JavaScript cannot read the session cookie (protects against XSS theft).
+    SESSION_COOKIE_HTTPONLY=True,
+    # The cookie is not sent on cross-site POST requests (CSRF defence in depth).
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=_running_on_https,
+    # Signed-in sessions expire after 7 days of inactivity.
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7),
+    # bcrypt cost factor 12 = 2^12 key-expansion rounds. This is the
+    # recommended work factor; it is also passed explicitly in auth.py.
+    BCRYPT_LOG_ROUNDS=12,
+)
 
 
 database_url = os.getenv("DATABASE_URL")
@@ -80,6 +106,22 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
 
+    # db.create_all() does not alter tables that already exist, so the
+    # case-insensitive unique rule for e-mail addresses is added separately.
+    # IF NOT EXISTS makes this safe to run on every start-up.
+    if db.engine.dialect.name == "postgresql":
+        try:
+            with db.engine.begin() as connection:
+                connection.execute(text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_lower "
+                    "ON users (lower(email))"
+                ))
+        except Exception:
+            app.logger.warning(
+                "Could not create the unique e-mail index. Check for "
+                "duplicate e-mail addresses in the users table."
+            )
+
 bcrypt.init_app(app)
 oauth.init_app(app)
 
@@ -101,6 +143,93 @@ oauth.register(
 )
 
 app.register_blueprint(auth)
+
+
+# --------------------------------------------------
+# CSRF PROTECTION
+# Every POST form carries a random token that is also stored in the
+# signed session. A forged request from another site cannot know the
+# token, so it is rejected before any database change happens.
+# --------------------------------------------------
+
+CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
+
+
+def generate_csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": generate_csrf_token}
+
+
+@app.before_request
+def verify_csrf_token():
+    if request.method in CSRF_SAFE_METHODS:
+        return None
+
+    expected = session.get("_csrf_token")
+    submitted = (
+        request.form.get("csrf_token")
+        or request.headers.get("X-CSRFToken")
+    )
+
+    if expected and submitted and hmac.compare_digest(expected, submitted):
+        return None
+
+    app.logger.warning("CSRF check failed for %s", request.path)
+    message = "Your session expired. Please refresh the page and try again."
+
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify({"success": False, "message": message}), 400
+
+    flash(message, "error")
+    return redirect(request.referrer or url_for("home"))
+
+
+# --------------------------------------------------
+# SECURITY HEADERS
+# --------------------------------------------------
+
+@app.after_request
+def apply_security_headers(response):
+    # Stop browsers guessing content types (MIME sniffing attacks).
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    # Stop other sites embedding Rabbit Hole in a frame (clickjacking).
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    # Do not leak full URLs to external research sources.
+    response.headers.setdefault(
+        "Referrer-Policy", "strict-origin-when-cross-origin"
+    )
+    if _running_on_https:
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000"
+        )
+    return response
+
+
+# --------------------------------------------------
+# ERROR PAGES
+# --------------------------------------------------
+
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template("404.html"), 404
+
+
+@app.errorhandler(500)
+def internal_server_error(error):
+    db.session.rollback()
+    return render_template(
+        "404.html",
+        error_title="Something went wrong on our side.",
+        error_message="Please try again in a moment."
+    ), 500
 
 
 # --------------------------------------------------
@@ -604,7 +733,13 @@ def sitemap_xml():
         add_url(url_for("topic_page", slug=slug), lastmod)
 
     try:
-        public_articles = Article.query.order_by(Article.created_at.desc()).all()
+        # Article has its own column called "query", which hides Flask-SQLAlchemy's
+        # Article.query helper, so the session query API is used instead.
+        public_articles = (
+            db.session.query(Article)
+            .order_by(Article.created_at.desc())
+            .all()
+        )
         for article in public_articles:
             # Only include article pages with a title and substantive public content.
             if not article.title or not (article.content or article.summary):
@@ -786,6 +921,34 @@ def history_page():
             "url": url_for("topic_page", slug=visit.topic.slug),
         })
 
+    # Articles opened directly (e.g. from search results) are shown too.
+    article_visits = (
+        ArticleVisit.query
+        .filter_by(user_id=user_id)
+        .order_by(ArticleVisit.visited_at.desc())
+        .all()
+    )
+    for visit in article_visits:
+        if not visit.article:
+            continue
+        visited_at = visit.visited_at
+        history_items.append({
+            "id": f"article-{visit.id}",
+            "title": (visit.article.title or "Untitled article").replace("**", ""),
+            "category": (
+                visit.article.topic.category
+                if visit.article.topic and visit.article.topic.category
+                else "Article"
+            ),
+            "visited_at": visited_at,
+            "day_key": visited_at.date().isoformat() if visited_at else "unknown",
+            "day_label": (
+                visited_at.strftime("%A, %d %b %Y").upper()
+                if visited_at else "DATE UNAVAILABLE"
+            ),
+            "url": url_for("article_page", article_id=visit.article.id),
+        })
+
     history_items.sort(
         key=lambda item: item["visited_at"] or datetime.min,
         reverse=True
@@ -807,6 +970,7 @@ def clear_history():
         return redirect(url_for("auth.login", next=url_for("history_page")))
 
     TopicVisit.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+    ArticleVisit.query.filter_by(user_id=user_id).delete(synchronize_session=False)
     db.session.commit()
     flash("Your exploration history has been cleared.", "success")
     return redirect(url_for("history_page"))
@@ -1002,7 +1166,7 @@ def begin_journey(journey_id):
 
     if first_step.topic_id and first_step.topic:
         first_article = (
-            Article.query
+            db.session.query(Article)
             .filter_by(topic_id=first_step.topic_id)
             .order_by(Article.created_at.desc())
             .first()
@@ -1776,6 +1940,23 @@ def article_page(article_id):
             article_id=article.id
         ).first() is not None
 
+        # Record the visit so the article appears in the user's history.
+        try:
+            visit = ArticleVisit.query.filter_by(
+                user_id=user_id,
+                article_id=article.id
+            ).first()
+            if visit:
+                visit.visited_at = datetime.utcnow()
+            else:
+                db.session.add(
+                    ArticleVisit(user_id=user_id, article_id=article.id)
+                )
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("Could not record article visit")
+
     annotation_items = []
     seen_article_marks = set()
 
@@ -1838,12 +2019,6 @@ def article_page(article_id):
 # --------------------------------------------------
 # GENERATE ARTICLE
 # --------------------------------------------------
-
-@app.route(
-    "/generate-article",
-    methods=["POST"]
-)
-
 
 @app.route("/generate-article", methods=["POST"])
 def generate_article_route():
@@ -2280,7 +2455,9 @@ def discover_topics():
 # --------------------------------------------------
 
 if __name__ == "__main__":
+    # Debug mode only when explicitly enabled in .env (never on Render,
+    # which starts the app with gunicorn and does not run this block).
     app.run(
-        debug=True,
+        debug=os.getenv("FLASK_DEBUG", "0") == "1",
         port=5001
     )

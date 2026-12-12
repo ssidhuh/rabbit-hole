@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include "partials/_flash.html" %}
 {% include 'partials/_site_header.html' %}
 
 {# Shared site header #}
@@ -80,7 +81,7 @@
 
                 {% if current_user %}
                     <form method="post"
-                          action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+                          action="{{ url_for('toggle_saved_article', article_id=article.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="secondary-button" type="submit">
                             {{ '✓ Saved' if is_saved else '♧ Save' }}
                         </button>
@@ -101,7 +102,7 @@
                     </a>
                 {% endif %}
             {% else %}
-                <form method="post" action="{{ url_for('generate_article_route') }}">
+                <form method="post" action="{{ url_for('generate_article_route') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="query" value="{{ topic.title }}">
                     <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
                     <button class="primary-button" type="submit">
@@ -183,7 +184,7 @@
             {% if article %}
                 <a class="secondary-button" href="{{ url_for('article_page', article_id=article.id) }}">Open Article →</a>
             {% else %}
-                <form method="post" action="{{ url_for('generate_article_route') }}">
+                <form method="post" action="{{ url_for('generate_article_route') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="query" value="{{ topic.title }}">
                     <input type="hidden" name="topic_id" value="{{ database_topic.id }}">
                     <button class="secondary-button" type="submit">

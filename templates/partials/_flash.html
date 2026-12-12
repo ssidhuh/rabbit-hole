@@ -1,0 +1,60 @@
+{# Shared feedback messages. Included on pages that do not render their own
+   flash area, so confirmations appear on the page where the action happened. #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<style>
+    .rh-flash-stack {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        display: grid;
+        gap: 10px;
+        width: min(92vw, 520px);
+    }
+    .rh-flash {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 16px;
+        border: 1px solid #e6ded2;
+        border-left: 5px solid #294b40;
+        border-radius: 12px;
+        background: #fffefd;
+        color: #302820;
+        font: 15px/1.5 Arial, Helvetica, sans-serif;
+        box-shadow: 0 10px 30px rgba(48, 40, 32, .14);
+    }
+    .rh-flash.error { border-left-color: #b4412a; }
+    .rh-flash.warning { border-left-color: #c58a1d; }
+    .rh-flash.info { border-left-color: #4b6c8a; }
+    .rh-flash button {
+        border: 0;
+        background: none;
+        color: #82796e;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 2px;
+    }
+</style>
+<div class="rh-flash-stack" role="status" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="rh-flash {{ category }}">
+        <span>{{ message }}</span>
+        <button type="button" aria-label="Dismiss message" onclick="this.parentElement.remove()">×</button>
+    </div>
+    {% endfor %}
+</div>
+<script>
+    // Success and info messages fade away; errors stay until dismissed.
+    setTimeout(function () {
+        document.querySelectorAll(".rh-flash:not(.error):not(.warning)").forEach(function (el) {
+            el.remove();
+        });
+    }, 6000);
+</script>
+{% endif %}
+{% endwith %}

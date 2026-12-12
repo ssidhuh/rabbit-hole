@@ -213,6 +213,7 @@
     </style>
 </head>
 <body>
+{% include "partials/_flash.html" %}
     {% include "partials/_site_header.html" %}
 
     <main class="library-page">
@@ -252,7 +253,7 @@
                         <p>{{ article.summary or "Open this saved article to continue reading." }}</p>
                         <div class="library-card-footer">
                             <span class="library-source">{{ article.source or "Rabbit Hole" }}</span>
-                            <form class="library-remove-form" method="post" action="{{ url_for('toggle_saved_article', article_id=article.id) }}" onsubmit="return confirm('Remove this article from your library?');">
+                            <form class="library-remove-form" method="post" action="{{ url_for('toggle_saved_article', article_id=article.id) }}" onsubmit="return confirm('Remove this article from your library?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="return_to" value="library">
                                 <button class="library-remove" type="submit" aria-label="Remove {{ article.title }} from library" title="Remove from library">♧</button>
                             </form>

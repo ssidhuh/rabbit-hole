@@ -19,6 +19,7 @@
 </head>
 
 <body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include "partials/_flash.html" %}
 
 {% set active_page = 'explore' %}
 {% include 'partials/_header.html' %}

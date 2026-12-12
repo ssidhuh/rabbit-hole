@@ -358,6 +358,7 @@
 </head>
 
 <body data-guest-mode="{{ 'true' if is_guest else 'false' }}">
+{% include "partials/_flash.html" %}
 
 <header class="site-header">
 
@@ -515,7 +516,7 @@
                     id="profile-edit-form"
                     method="POST"
                     hidden
-                >
+                ><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <label for="display_name">Change display name</label>
 
                     <input
@@ -593,6 +594,48 @@
         {% endif %}
 
     </section>
+
+
+    {% if not is_guest %}
+    <section class="account-card" id="security">
+
+        <h2>Security</h2>
+
+        {% if account_user.password_hash %}
+            <p>Change the password you use to sign in with your e-mail address.</p>
+        {% else %}
+            <p>You signed up with Google. You can add a password to also sign in with your e-mail address.</p>
+        {% endif %}
+
+        <form class="profile-edit-form" method="POST" action="{{ url_for('auth.change_password') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {% if account_user.password_hash %}
+            <label for="current_password">Current password</label>
+            <input type="password" id="current_password" name="current_password"
+                   autocomplete="current-password" required>
+            {% endif %}
+
+            <label for="new_password">New password</label>
+            <input type="password" id="new_password" name="new_password"
+                   minlength="8" autocomplete="new-password" required
+                   aria-describedby="password-rules">
+
+            <label for="confirm_new_password">Confirm new password</label>
+            <input type="password" id="confirm_new_password" name="confirm_new_password"
+                   minlength="8" autocomplete="new-password" required>
+
+            <p id="password-rules" class="profile-label">
+                At least 8 characters, mixing letters with numbers or symbols.
+            </p>
+
+            <button class="profile-button" type="submit">
+                {{ 'Update password' if account_user.password_hash else 'Set password' }}
+            </button>
+        </form>
+
+    </section>
+    {% endif %}
 
 
     <section class="account-card">

@@ -42,6 +42,7 @@
 @media(max-width:560px){.journey-title-row{flex-direction:column-reverse}.journey-add-form.is-open,.journey-edit-form.is-open{align-items:stretch;flex-direction:column}}
 </style></head>
 <body>
+{% include "partials/_flash.html" %}
 {% include 'partials/_site_header.html' %}
 <main class="journey-detail-page">
 <a class="journey-back" href="{{ url_for('my_journeys') }}">← All journeys</a>
@@ -50,17 +51,17 @@
 <h1>{{ journey.title }}</h1>
 <div class="journey-icon-actions">
 <button class="journey-icon-btn" type="button" id="edit-journey-toggle" aria-label="Edit journey title" title="Edit journey">✎</button>
-<form method="POST" action="{{ url_for('delete_journey', journey_id=journey.id) }}" onsubmit="return confirm('Delete this journey and all its steps?');"><button class="journey-icon-btn" type="submit" aria-label="Delete journey" title="Delete journey">♧</button></form>
+<form method="POST" action="{{ url_for('delete_journey', journey_id=journey.id) }}" onsubmit="return confirm('Delete this journey and all its steps?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="journey-icon-btn" type="submit" aria-label="Delete journey" title="Delete journey">♧</button></form>
 </div></div>
-<form class="journey-edit-form" id="journey-edit-form" method="POST" action="{{ url_for('edit_journey', journey_id=journey.id) }}">
+<form class="journey-edit-form" id="journey-edit-form" method="POST" action="{{ url_for('edit_journey', journey_id=journey.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <input type="text" name="title" maxlength="200" value="{{ journey.title }}" required aria-label="Journey title"><button type="submit">Save</button>
 </form>
 <div class="journey-actions">
-<form method="POST" action="{{ url_for('begin_journey', journey_id=journey.id) }}"><button class="journey-begin" type="submit" {% if not steps %}disabled{% endif %}>▷ Begin journey</button></form>
+<form method="POST" action="{{ url_for('begin_journey', journey_id=journey.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="journey-begin" type="submit" {% if not steps %}disabled{% endif %}>▷ Begin journey</button></form>
 <button class="journey-add-topic" type="button" id="add-topic-toggle">＋ Add topic</button>
 <span class="journey-step-count">{{ steps|length }} {{ 'step' if steps|length == 1 else 'steps' }}</span>
 </div>
-<form class="journey-add-form" id="journey-add-form" method="POST" action="{{ url_for('add_topic_to_journey', journey_id=journey.id) }}">
+<form class="journey-add-form" id="journey-add-form" method="POST" action="{{ url_for('add_topic_to_journey', journey_id=journey.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <select name="topic_id" required aria-label="Choose a topic"><option value="">Choose a topic to add...</option>
 {% for topic in available_topics %}<option value="{{ topic.id }}">{{ topic.category }} · {{ topic.title }}</option>{% endfor %}
 </select><button type="submit">Add</button>

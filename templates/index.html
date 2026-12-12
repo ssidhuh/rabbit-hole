@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include "partials/_flash.html" %}
 <header class="site-header">
     <a class="brand" href="{{ url_for('home') }}">
         <span class="brand-mark">◎</span>

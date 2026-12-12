@@ -236,6 +236,7 @@
 </head>
 
 <body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include "partials/_flash.html" %}
 
 {% set active_page = 'search' %}
 {% include "partials/_header.html" %}
@@ -327,7 +328,7 @@
                         </span>
 
                         <form action="{{ url_for('generate_article_route') }}"
-                              method="POST">
+                              method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="query" value="{{ result.title }}">
                             <button class="explore-open" type="submit">
                                 Explore this idea →

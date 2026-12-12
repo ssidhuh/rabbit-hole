@@ -28,11 +28,12 @@
 </style>
 </head>
 <body>
+{% include "partials/_flash.html" %}
 {% include 'partials/_site_header.html' %}
 <main class="journeys-page">
 <div class="journeys-top">
 <section class="journeys-heading"><p class="eyebrow">YOUR READING PATHS</p><h1>My Journeys</h1><p>String topics into a research path you can follow and revisit.</p></section>
-<form method="POST" action="{{ url_for('create_journey') }}"><button class="new-journey-btn" type="submit">＋ New journey</button></form>
+<form method="POST" action="{{ url_for('create_journey') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="new-journey-btn" type="submit">＋ New journey</button></form>
 </div>
 {% if journeys %}
 <section class="journeys-grid" aria-label="Your journeys">

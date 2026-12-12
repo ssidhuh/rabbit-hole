@@ -340,6 +340,7 @@
 </head>
 
 <body {% if is_guest %}data-guest-mode="true"{% endif %}>
+{% include "partials/_flash.html" %}
 
 {% set active_page = 'dashboard' %}
 {% include 'partials/_header.html' %}

@@ -744,6 +744,7 @@
 </head>
 
 <body data-guest-mode="{{ 'true' if guest_mode_active else 'false' }}">
+{% include "partials/_flash.html" %}
 
 <div class="reader-progress-track" aria-hidden="true">
     <div id="reader-progress"></div>
@@ -787,7 +788,7 @@
 
             {% if current_user %}
                 <form method="post"
-                      action="{{ url_for('toggle_saved_article', article_id=article.id) }}">
+                      action="{{ url_for('toggle_saved_article', article_id=article.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="reader-tool-button" type="submit">
                         {{ 'Remove from library' if is_saved else 'Save article' }}
                     </button>
@@ -869,7 +870,7 @@
                                 <form method="post"
                                       class="annotation-delete-form"
                                       data-annotation-id="{{ item.id }}"
-                                      action="{{ url_for('delete_article_annotation', article_id=article.id, annotation_id=item.id) }}">
+                                      action="{{ url_for('delete_article_annotation', article_id=article.id, annotation_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                     <button class="annotation-delete" type="submit">
                                         Delete
@@ -967,7 +968,7 @@
 
 <form method="post"
       action="{{ url_for('save_article_annotation', article_id=article.id) }}"
-      id="annotation-form">
+      id="annotation-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" id="selected-text" name="selected_text">
     <input type="hidden" id="annotation-type" name="annotation_type" value="note">
 
@@ -1407,6 +1408,11 @@
         form.className = "annotation-delete-form";
         form.dataset.annotationId = annotation.id;
         form.action = `/article/${articleId}/annotations/${annotation.id}/delete`;
+        const csrfInput = document.createElement("input");
+        csrfInput.type = "hidden";
+        csrfInput.name = "csrf_token";
+        csrfInput.value = "{{ csrf_token() }}";
+        form.appendChild(csrfInput);
         const button = document.createElement("button");
         button.type = "submit";
         button.className = "annotation-delete";
@@ -1507,6 +1513,7 @@
         try {
             const response = await fetch(form.action, {
                 method: "POST",
+                body: new FormData(form),
                 headers: { "Accept": "application/json" }
             });
             const result = await response.json();

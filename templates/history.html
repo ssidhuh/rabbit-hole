@@ -41,6 +41,7 @@
     </style>
 </head>
 <body>
+{% include "partials/_flash.html" %}
 {% include 'partials/_site_header.html' %}
 <main class="exploration-history-page">
     <div class="exploration-history-head">
@@ -50,7 +51,7 @@
             <p>The path you've taken through the archive.</p>
         </div>
         {% if history_items %}
-        <form class="history-clear-form" method="post" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Clear your exploration history? Your saved articles, annotations and journeys will not be affected.');">
+        <form class="history-clear-form" method="post" action="{{ url_for('clear_history') }}" onsubmit="return confirm('Clear your exploration history? Your saved articles, annotations and journeys will not be affected.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="history-clear-button" type="submit" aria-label="Clear exploration history"><span aria-hidden="true">▤</span> Clear</button>
         </form>
         {% endif %}

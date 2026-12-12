@@ -18,6 +18,7 @@ class User(db.Model):
 
     email = db.Column(
         db.String(255),
+        unique=True,
         nullable=False
     )
 
@@ -466,6 +467,54 @@ class TopicVisit(db.Model):
 
     topic = db.relationship(
         "Topic",
+        backref=db.backref("visits", lazy=True)
+    )
+
+
+# --------------------------------------------------
+# ARTICLE VISITS
+# Records articles a signed-in user opened (for example from search
+# results), so they appear in the exploration history.
+# --------------------------------------------------
+
+class ArticleVisit(db.Model):
+    __tablename__ = "article_visits"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False
+    )
+
+    article_id = db.Column(
+        db.Integer,
+        db.ForeignKey("articles.id"),
+        nullable=False
+    )
+
+    visited_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "article_id",
+            name="unique_user_article_visit"
+        ),
+    )
+
+    user = db.relationship(
+        "User",
+        backref=db.backref("article_visits", lazy=True)
+    )
+
+    article = db.relationship(
+        "Article",
         backref=db.backref("visits", lazy=True)
     )
 
