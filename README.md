@@ -23,7 +23,7 @@ highlights and notes, ordered "journeys" and an exploration history).
 | History | Date-grouped timeline of visited topics and opened articles; can be cleared |
 | Dashboard | Overview of saved items, notes, journeys and recent topics |
 | Accounts | E-mail/password registration with e-mail verification (sent via Brevo HTTPS API on Render), Google OAuth sign-in, guest mode (stored in `localStorage`) |
-| Profile | Change display name, change or set password |
+| Profile | Change display name, change or set password or delete account  |
 
 ## Technology
 
